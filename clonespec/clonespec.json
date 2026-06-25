@@ -1,0 +1,248 @@
+{
+  "version": "0.1",
+  "target": "fixture-contacts",
+  "generatedFrom": "../captures/original",
+  "fidelityBar": "pixel-faithful",
+  "screens": [
+    {
+      "id": "list-default",
+      "name": "Contacts list (default)",
+      "route": "/",
+      "interactions": [],
+      "apiCalls": [
+        "GET /api/contacts -> 200"
+      ],
+      "screenshot": "reference/list-default.png"
+    },
+    {
+      "id": "list-filter-active",
+      "name": "Contacts list filtered to Active",
+      "route": "/?status=Active",
+      "interactions": [
+        {
+          "trigger": "select #filter-status = Active"
+        }
+      ],
+      "apiCalls": [
+        "GET /api/contacts -> 200",
+        "GET /api/contacts?status=Active -> 200"
+      ],
+      "screenshot": "reference/list-filter-active.png"
+    },
+    {
+      "id": "detail-1",
+      "name": "Contact detail (id 1)",
+      "route": "/contact/1",
+      "interactions": [],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200"
+      ],
+      "screenshot": "reference/detail-1.png"
+    },
+    {
+      "id": "form-new",
+      "name": "New contact form",
+      "route": "/new",
+      "interactions": [],
+      "apiCalls": [],
+      "screenshot": "reference/form-new.png"
+    },
+    {
+      "id": "form-edit-1",
+      "name": "Edit contact form (id 1)",
+      "route": "/contact/1/edit",
+      "interactions": [],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200"
+      ],
+      "screenshot": "reference/form-edit-1.png"
+    },
+    {
+      "id": "form-validation-error",
+      "name": "Form shows validation errors on bad input",
+      "route": "/new",
+      "interactions": [
+        {
+          "trigger": "fill #f-name"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "click #contact-form button[type=submit]"
+        }
+      ],
+      "apiCalls": [
+        "POST /api/contacts -> 422"
+      ],
+      "screenshot": "reference/form-validation-error.png"
+    }
+  ],
+  "dataModel": [
+    {
+      "name": "Contact",
+      "sources": [
+        "GET /api/contacts/:id",
+        "GET /api/contacts (list)"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "type": "string<email>"
+        },
+        {
+          "name": "company",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "string<iso-datetime>"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string<iso-datetime>"
+        }
+      ]
+    }
+  ],
+  "apiContract": [
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id",
+      "query": [],
+      "request": null,
+      "responses": {
+        "200": "{ id: number, name: string, email: string<email>, company: string, status: string, notes: string, createdAt: string<iso-datetime>, updatedAt: string<iso-datetime> }"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts",
+      "query": [
+        "status"
+      ],
+      "request": null,
+      "responses": {
+        "200": "{ contacts: { id: number, name: string, email: string<email>, company: string, status: string, notes: string, createdAt: string<iso-datetime>, updatedAt: string<iso-datetime> }[], total: number }"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts",
+      "query": [],
+      "request": "{ name: string, email: string, company: string, status: string, notes: string }",
+      "responses": {
+        "422": "{ errors: { name: string, email: string } }"
+      }
+    }
+  ],
+  "designTokens": {
+    "colors": [
+      {
+        "value": "rgb(27, 34, 48)",
+        "count": 284
+      },
+      {
+        "value": "rgb(255, 255, 255)",
+        "count": 65
+      },
+      {
+        "value": "rgb(91, 102, 117)",
+        "count": 52
+      },
+      {
+        "value": "rgb(227, 230, 234)",
+        "count": 33
+      },
+      {
+        "value": "rgb(214, 51, 108)",
+        "count": 19
+      },
+      {
+        "value": "rgb(59, 91, 219)",
+        "count": 12
+      },
+      {
+        "value": "rgb(246, 247, 249)",
+        "count": 6
+      },
+      {
+        "value": "rgb(47, 158, 68)",
+        "count": 5
+      },
+      {
+        "value": "rgb(240, 140, 0)",
+        "count": 1
+      },
+      {
+        "value": "rgb(134, 142, 150)",
+        "count": 1
+      }
+    ],
+    "typography": {
+      "families": [
+        "-apple-system, \"system-ui\", \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+        "Arial"
+      ],
+      "sizes": [
+        "13px",
+        "15px",
+        "20px",
+        "28px"
+      ],
+      "weights": [
+        "400",
+        "600",
+        "700"
+      ],
+      "lineHeights": [
+        "22.5px",
+        "30px",
+        "42px",
+        "normal",
+        "19.5px"
+      ]
+    },
+    "spacingScale": [
+      "2px",
+      "4px",
+      "7.5px",
+      "8px",
+      "12px",
+      "12px 16px",
+      "15px",
+      "16px",
+      "24px",
+      "32px"
+    ],
+    "radii": [
+      "6px",
+      "10px",
+      "999px"
+    ],
+    "shadows": [
+      "rgba(20, 30, 50, 0.06) 0px 1px 2px 0px, rgba(20, 30, 50, 0.05) 0px 4px 12px 0px"
+    ]
+  },
+  "gaps": [
+    "DELETE /api/contacts/:id not exercised by any probe.",
+    "No successful update (PUT) observed.",
+    "Server-side business rules only partially observed: only inputs the probes actually sent were tested."
+  ]
+}

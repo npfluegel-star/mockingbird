@@ -1,0 +1,16 @@
+{
+  "name": "mockingbird-cloner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mockingbird cloner: capture harness (M0) + CloneSpec/ConformanceSuite emitter (M1)",
+  "type": "module",
+  "bin": {
+    "mb-capture": "./capture.js"
+  },
+  "scripts": {
+    "capture": "node capture.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

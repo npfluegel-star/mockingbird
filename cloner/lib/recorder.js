@@ -1,0 +1,159 @@
+// Core capture: run one probe (a sequence of steps) against a baseURL and record the
+// four synchronized streams — DOM+computed styles, screenshot, network, and the
+// step list that produced the state — to an output directory.
+//
+// Target-agnostic by design: the same probe runs against the ORIGINAL and later the
+// CLONE. That is what makes the capture double as a ConformanceSuite.
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { STYLE_PROPS } from "./styleProps.js";
+
+// Walks the live DOM inside the page, returning a structural tree where every node
+// carries its tag, identifying attributes, direct text, layout rect, and the curated
+// computed styles. Serves both component-tree inference (M1) and pixel diffing (M3).
+function buildDomTreeInPage(styleProps) {
+  const SKIP = new Set(["SCRIPT", "STYLE", "LINK", "META", "HEAD"]);
+  function directText(el) {
+    let t = "";
+    for (const n of el.childNodes) if (n.nodeType === 3) t += n.nodeValue;
+    return t.trim();
+  }
+  function walk(el) {
+    if (SKIP.has(el.tagName)) return null;
+    const cs = getComputedStyle(el);
+    const styles = {};
+    for (const p of styleProps) styles[p] = cs[p];
+    const rect = el.getBoundingClientRect();
+    const node = {
+      tag: el.tagName.toLowerCase(),
+      id: el.id || null,
+      classes: el.className && typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean) : [],
+      testid: el.getAttribute("data-testid") || null,
+      role: el.getAttribute("role") || null,
+      type: el.getAttribute("type") || null,
+      href: el.getAttribute("href") || null,
+      name: el.getAttribute("name") || null,
+      text: directText(el),
+      rect: { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) },
+      styles,
+      children: [],
+    };
+    for (const child of el.children) {
+      const c = walk(child);
+      if (c) node.children.push(c);
+    }
+    return node;
+  }
+  return walk(document.body);
+}
+
+// Attaches a network collector to a page; returns an array that fills with one entry
+// per response (request method/url/body + response status/contentType/body).
+function attachNetworkCollector(page) {
+  const entries = [];
+  page.on("response", async (response) => {
+    try {
+      const req = response.request();
+      const url = req.url();
+      // only application traffic — skip the document, styles, scripts, images
+      const rt = req.resourceType();
+      if (!["xhr", "fetch"].includes(rt)) return;
+      const ct = response.headers()["content-type"] || "";
+      let responseBody = null;
+      if (ct.includes("application/json")) {
+        try {
+          responseBody = await response.json();
+        } catch {
+          responseBody = null;
+        }
+      }
+      let requestBody = null;
+      const post = req.postData();
+      if (post) {
+        try {
+          requestBody = JSON.parse(post);
+        } catch {
+          requestBody = post;
+        }
+      }
+      entries.push({
+        method: req.method(),
+        url: new URL(url).pathname + new URL(url).search,
+        status: response.status(),
+        contentType: ct.split(";")[0],
+        requestBody,
+        responseBody,
+      });
+    } catch {
+      /* ignore individual response capture failures */
+    }
+  });
+  return entries;
+}
+
+async function applyStep(page, baseURL, step) {
+  switch (step.action) {
+    case "goto":
+      await page.goto(baseURL + (step.path || "/"), { waitUntil: "networkidle" });
+      break;
+    case "click":
+      await page.click(step.selector);
+      break;
+    case "fill":
+      await page.fill(step.selector, step.value ?? "");
+      break;
+    case "select":
+      await page.selectOption(step.selector, step.value);
+      break;
+    case "waitForSelector":
+      await page.waitForSelector(step.selector, { timeout: step.timeout || 5000 });
+      break;
+    case "waitForTimeout":
+      await page.waitForTimeout(step.ms || 250);
+      break;
+    default:
+      throw new Error(`unknown step action: ${step.action}`);
+  }
+}
+
+// Runs one probe end to end and writes artifacts under <outDir>/<probe.id>/.
+export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
+  const page = await context.newPage();
+  const network = attachNetworkCollector(page);
+  const probeDir = path.join(outDir, probe.id);
+  // clear any prior artifacts so a re-run never leaves stale files (e.g. error.txt)
+  await fs.rm(probeDir, { recursive: true, force: true });
+  await fs.mkdir(probeDir, { recursive: true });
+
+  try {
+    for (const step of probe.steps) {
+      await applyStep(page, baseURL, step);
+      if (opts.throttleMs) await page.waitForTimeout(opts.throttleMs);
+    }
+    // let any final XHR settle
+    await page.waitForLoadState("networkidle").catch(() => {});
+
+    const domHtml = await page.content();
+    const tree = await page.evaluate(buildDomTreeInPage, STYLE_PROPS);
+    await page.screenshot({ path: path.join(probeDir, "screenshot.png"), fullPage: true });
+
+    await fs.writeFile(path.join(probeDir, "dom.html"), domHtml);
+    await fs.writeFile(path.join(probeDir, "tree.json"), JSON.stringify(tree, null, 2));
+    await fs.writeFile(path.join(probeDir, "network.json"), JSON.stringify(network, null, 2));
+    await fs.writeFile(
+      path.join(probeDir, "meta.json"),
+      JSON.stringify(
+        { id: probe.id, name: probe.name, steps: probe.steps, finalUrl: page.url(), capturedAt: new Date().toISOString() },
+        null,
+        2
+      )
+    );
+    return { id: probe.id, ok: true, requests: network.length, finalUrl: page.url() };
+  } catch (e) {
+    await fs.writeFile(path.join(probeDir, "error.txt"), String(e && e.stack ? e.stack : e));
+    return { id: probe.id, ok: false, error: String(e.message || e) };
+  } finally {
+    await page.close();
+  }
+}

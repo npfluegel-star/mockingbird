@@ -1,0 +1,196 @@
+#!/usr/bin/env node
+// M1: turn raw captures into a CloneSpec + ConformanceSuite + a build brief for cub.
+//   node emit-spec.js --capture ../captures/original --out ../clonespec
+//
+// Everything here is deterministic aggregation of observed data. The output is the
+// single clean handoff contract cub consumes (M2), and the oracle the Conformance
+// Checker grades against (M3/M4).
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildApiContract, buildDataModel, renderType } from "./lib/infer.js";
+import { recoverStylesheet, recoverDesignTokens, pruneTree } from "./lib/styles.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function parseArgs(argv) {
+  const args = { capture: path.join(__dirname, "..", "captures", "original"), out: path.join(__dirname, "..", "clonespec") };
+  for (let i = 2; i < argv.length; i++) {
+    if (argv[i] === "--capture") args.capture = argv[++i];
+    else if (argv[i] === "--out") args.out = argv[++i];
+  }
+  return args;
+}
+
+// route for a screen: prefer the SPA hash, else the path, from the probe's goto + finalUrl
+function routeOf(meta) {
+  try {
+    const u = new URL(meta.finalUrl);
+    if (u.hash) return u.hash.replace(/^#/, "");
+  } catch {}
+  const goto = meta.steps.find((s) => s.action === "goto");
+  return goto ? goto.path : "/";
+}
+
+function describeInteractions(meta) {
+  const edges = [];
+  for (const s of meta.steps) {
+    if (s.action === "click") edges.push({ trigger: `click ${s.selector}` });
+    else if (s.action === "select") edges.push({ trigger: `select ${s.selector} = ${s.value}` });
+    else if (s.action === "fill") edges.push({ trigger: `fill ${s.selector}` });
+  }
+  return edges;
+}
+
+async function main() {
+  const args = parseArgs(argv());
+  const index = JSON.parse(await fs.readFile(path.join(args.capture, "index.json"), "utf8"));
+  const probes = [];
+  const trees = [];
+  const allNetwork = [];
+
+  for (const r of index.results) {
+    if (!r.ok) continue;
+    const dir = path.join(args.capture, r.id);
+    const meta = JSON.parse(await fs.readFile(path.join(dir, "meta.json"), "utf8"));
+    const tree = JSON.parse(await fs.readFile(path.join(dir, "tree.json"), "utf8"));
+    const network = JSON.parse(await fs.readFile(path.join(dir, "network.json"), "utf8"));
+    probes.push({ meta, tree, network, dir });
+    trees.push(tree);
+    allNetwork.push(...network);
+  }
+
+  // ---- assemble the spec ----
+  const apiContract = buildApiContract(allNetwork);
+  const dataModel = buildDataModel(apiContract);
+  const stylesheet = recoverStylesheet(trees);
+  const designTokens = recoverDesignTokens(trees);
+
+  const screens = probes.map((p) => ({
+    id: p.meta.id,
+    name: p.meta.name,
+    route: routeOf(p.meta),
+    interactions: describeInteractions(p.meta),
+    apiCalls: p.network.map((n) => `${n.method} ${n.url} -> ${n.status}`),
+    screenshot: `reference/${p.meta.id}.png`,
+    componentTree: pruneTree(p.tree),
+  }));
+
+  const gaps = deriveGaps(apiContract);
+
+  const cloneSpec = {
+    version: "0.1",
+    target: index.target,
+    generatedFrom: args.capture,
+    fidelityBar: "pixel-faithful",
+    screens: screens.map(({ componentTree, ...s }) => s), // tree stored separately, large
+    dataModel,
+    apiContract: apiContract.map((ep) => ({
+      method: ep.method,
+      path: ep.path,
+      query: ep.query,
+      request: ep.requestShape ? renderType(ep.requestShape) : null,
+      responses: Object.fromEntries(Object.entries(ep.responses).map(([k, v]) => [k, renderType(v)])),
+    })),
+    designTokens,
+    gaps,
+  };
+
+  // ---- conformance suite: the replayable probes + pointer to the golden capture ----
+  const conformanceSuite = {
+    version: "0.1",
+    target: index.target,
+    golden: path.relative(args.out, args.capture),
+    baseURLPlaceholder: "<clone base url>",
+    probes: probes.map((p) => ({ id: p.meta.id, name: p.meta.name, steps: p.meta.steps })),
+  };
+
+  // ---- write outputs ----
+  await fs.rm(args.out, { recursive: true, force: true });
+  await fs.mkdir(path.join(args.out, "reference"), { recursive: true });
+  await fs.mkdir(path.join(args.out, "trees"), { recursive: true });
+  await fs.writeFile(path.join(args.out, "clonespec.json"), JSON.stringify(cloneSpec, null, 2));
+  await fs.writeFile(path.join(args.out, "conformance-suite.json"), JSON.stringify(conformanceSuite, null, 2));
+  await fs.writeFile(path.join(args.out, "stylesheet.json"), JSON.stringify(stylesheet, null, 2));
+  for (const s of screens) {
+    await fs.writeFile(path.join(args.out, "trees", `${s.id}.json`), JSON.stringify(s.componentTree, null, 2));
+    await fs.copyFile(path.join(args.capture, s.id, "screenshot.png"), path.join(args.out, "reference", `${s.id}.png`));
+  }
+  await fs.writeFile(path.join(args.out, "SPEC.md"), buildBrief(cloneSpec, stylesheet));
+
+  console.log(`CloneSpec emitted -> ${args.out}`);
+  console.log(`  screens:      ${cloneSpec.screens.length}`);
+  console.log(`  entities:     ${dataModel.map((e) => e.name).join(", ")}`);
+  console.log(`  endpoints:    ${apiContract.length}`);
+  console.log(`  style rules:  ${stylesheet.length}`);
+  console.log(`  colors:       ${designTokens.colors.length}`);
+  console.log(`  gaps:         ${gaps.length}`);
+}
+
+function deriveGaps(apiContract) {
+  const gaps = [];
+  for (const ep of apiContract) {
+    if (ep.method === "PUT" && !ep.responses["200"]) gaps.push(`Update (${ep.method} ${ep.path}) success response not captured — only error paths observed.`);
+    if (ep.method === "DELETE" && Object.keys(ep.responses).length === 0) gaps.push(`Delete (${ep.path}) effect not captured.`);
+  }
+  // endpoints commonly present but possibly unseen
+  const seen = new Set(apiContract.map((e) => `${e.method} ${e.path}`));
+  if (!seen.has("DELETE /api/contacts/:id")) gaps.push("DELETE /api/contacts/:id not exercised by any probe.");
+  if (![...seen].some((k) => k.startsWith("PUT"))) gaps.push("No successful update (PUT) observed.");
+  gaps.push("Server-side business rules only partially observed: only inputs the probes actually sent were tested.");
+  return gaps;
+}
+
+function buildBrief(spec, stylesheet) {
+  const L = [];
+  L.push(`# Build brief: clone of \`${spec.target}\``);
+  L.push("");
+  L.push(`Fidelity bar: **${spec.fidelityBar}**. Reproduce observed functionality, workflows, and data model. Regenerate styling to match the recovered stylesheet. Do not copy any branding/logos verbatim — match structure and behavior.`);
+  L.push("");
+  L.push(`This spec was recovered purely by observing the running app from the outside. Build a working clone that satisfies every screen, endpoint, and conformance probe below. The Conformance Checker will replay the probes against your build and grade structural + visual + behavioral match against the captured originals.`);
+  L.push("");
+  L.push(`## Data model`);
+  for (const e of spec.dataModel) {
+    L.push(`\n### ${e.name}`);
+    L.push(`Source: ${e.sources.join("; ")}`);
+    for (const f of e.fields) L.push(`- \`${f.name}\`: ${f.type}`);
+  }
+  L.push(`\n## API contract`);
+  for (const ep of spec.apiContract) {
+    const q = ep.query.length ? ` (query: ${ep.query.join(", ")})` : "";
+    L.push(`\n**${ep.method} ${ep.path}**${q}`);
+    if (ep.request) L.push(`- request: \`${ep.request}\``);
+    for (const [code, shape] of Object.entries(ep.responses)) L.push(`- ${code}: \`${shape}\``);
+  }
+  L.push(`\n## Screens`);
+  for (const s of spec.screens) {
+    L.push(`\n### ${s.name}  (\`${s.route}\`)`);
+    L.push(`- reference screenshot: \`${s.screenshot}\``);
+    L.push(`- component tree: \`trees/${s.id}.json\``);
+    if (s.apiCalls.length) L.push(`- API calls on load: ${s.apiCalls.join(", ")}`);
+    if (s.interactions.length) L.push(`- interactions: ${s.interactions.map((i) => i.trigger).join("; ")}`);
+  }
+  L.push(`\n## Design tokens`);
+  L.push(`- colors (by frequency): ${spec.designTokens.colors.slice(0, 12).map((c) => c.value).join(", ")}`);
+  L.push(`- font sizes: ${spec.designTokens.typography.sizes.join(", ")}`);
+  L.push(`- font family: ${spec.designTokens.typography.families[0]}`);
+  L.push(`- spacing scale: ${spec.designTokens.spacingScale.join(", ")}`);
+  L.push(`- radii: ${spec.designTokens.radii.join(", ")}`);
+  L.push(`- shadows: ${spec.designTokens.shadows.join(" | ") || "none"}`);
+  L.push(`\nThe full recovered selector->style stylesheet is in \`stylesheet.json\` (${stylesheet.length} rules). Use it to reproduce pixel-faithful CSS.`);
+  L.push(`\n## Known gaps (not observed — implement sensibly, do not block)`);
+  for (const g of spec.gaps) L.push(`- ${g}`);
+  L.push("");
+  return L.join("\n");
+}
+
+// process.argv shim kept tiny so the file reads top-down
+function argv() {
+  return process.argv;
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

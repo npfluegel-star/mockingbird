@@ -1,0 +1,61 @@
+{
+  "target": "fixture-contacts",
+  "baseURL": "http://localhost:4173",
+  "description": "Capture/conformance probes for the Contacts fixture. Each probe is self-contained (starts with a goto) so it replays identically against the original and the clone.",
+  "probes": [
+    {
+      "id": "list-default",
+      "name": "Contacts list (default)",
+      "steps": [
+        { "action": "goto", "path": "/" },
+        { "action": "waitForSelector", "selector": "table tbody tr" }
+      ]
+    },
+    {
+      "id": "list-filter-active",
+      "name": "Contacts list filtered to Active",
+      "steps": [
+        { "action": "goto", "path": "/" },
+        { "action": "waitForSelector", "selector": "#filter-status" },
+        { "action": "select", "selector": "#filter-status", "value": "Active" },
+        { "action": "waitForSelector", "selector": "table tbody tr" }
+      ]
+    },
+    {
+      "id": "detail-1",
+      "name": "Contact detail (id 1)",
+      "steps": [
+        { "action": "goto", "path": "/#/contact/1" },
+        { "action": "waitForSelector", "selector": ".detail-grid" }
+      ]
+    },
+    {
+      "id": "form-new",
+      "name": "New contact form",
+      "steps": [
+        { "action": "goto", "path": "/#/new" },
+        { "action": "waitForSelector", "selector": "#contact-form" }
+      ]
+    },
+    {
+      "id": "form-edit-1",
+      "name": "Edit contact form (id 1)",
+      "steps": [
+        { "action": "goto", "path": "/#/contact/1/edit" },
+        { "action": "waitForSelector", "selector": "#contact-form" }
+      ]
+    },
+    {
+      "id": "form-validation-error",
+      "name": "Form shows validation errors on bad input",
+      "steps": [
+        { "action": "goto", "path": "/#/new" },
+        { "action": "waitForSelector", "selector": "#contact-form" },
+        { "action": "fill", "selector": "#f-name", "value": "" },
+        { "action": "fill", "selector": "#f-email", "value": "not-an-email" },
+        { "action": "click", "selector": "#contact-form button[type=submit]" },
+        { "action": "waitForSelector", "selector": ".error[data-error=email]:not(:empty)" }
+      ]
+    }
+  ]
+}

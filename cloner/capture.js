@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// M0 capture harness CLI.
+//   node capture.js --plan plans/fixture.json [--base http://localhost:4173] [--out ../captures]
+//
+// Runs every probe in the plan against the base URL, recording the four streams per
+// probe. The same plan can target the original or a clone via --base, which is what
+// the conformance loop (M3/M4) relies on.
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { runProbe } from "./lib/recorder.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function parseArgs(argv) {
+  const args = { plan: "plans/fixture.json", out: path.join(__dirname, "..", "captures"), base: null, label: null, throttle: 0 };
+  for (let i = 2; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--plan") args.plan = argv[++i];
+    else if (a === "--base") args.base = argv[++i];
+    else if (a === "--out") args.out = argv[++i];
+    else if (a === "--label") args.label = argv[++i];
+    else if (a === "--throttle") args.throttle = Number(argv[++i]) || 0;
+    else if (a === "--help" || a === "-h") {
+      console.log("usage: capture.js --plan <file> [--base <url>] [--out <dir>] [--label <name>] [--throttle <ms>]");
+      process.exit(0);
+    }
+  }
+  return args;
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  const planPath = path.isAbsolute(args.plan) ? args.plan : path.join(process.cwd(), args.plan);
+  const plan = JSON.parse(await fs.readFile(planPath, "utf8"));
+  const baseURL = (args.base || plan.baseURL || "http://localhost:4173").replace(/\/$/, "");
+  const label = args.label || plan.target || "capture";
+  const runDir = path.join(args.out, label);
+  await fs.mkdir(runDir, { recursive: true });
+
+  console.log(`Mockingbird capture: ${plan.probes.length} probes against ${baseURL}`);
+  console.log(`  plan:  ${planPath}`);
+  console.log(`  out:   ${runDir}\n`);
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
+  const results = [];
+  try {
+    for (const probe of plan.probes) {
+      process.stdout.write(`  • ${probe.id} … `);
+      const r = await runProbe(context, baseURL, probe, runDir, { throttleMs: args.throttle });
+      results.push(r);
+      console.log(r.ok ? `ok (${r.requests} req)` : `FAIL: ${r.error}`);
+    }
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+
+  const index = {
+    target: plan.target,
+    baseURL,
+    label,
+    capturedAt: new Date().toISOString(),
+    probeCount: plan.probes.length,
+    results,
+  };
+  await fs.writeFile(path.join(runDir, "index.json"), JSON.stringify(index, null, 2));
+
+  const okCount = results.filter((r) => r.ok).length;
+  console.log(`\nDone: ${okCount}/${results.length} probes captured → ${path.join(runDir, "index.json")}`);
+  if (okCount < results.length) process.exitCode = 1;
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

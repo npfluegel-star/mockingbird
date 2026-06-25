@@ -1,0 +1,127 @@
+// Deterministic inference helpers for M1: recover types, API shapes, and a
+// class->computed-style stylesheet from the raw capture artifacts. No LLM guessing —
+// everything here is a mechanical aggregation of what was actually observed.
+
+// ---- type / shape inference -------------------------------------------------
+
+export function inferType(value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) {
+    const inner = value.length ? inferType(value[0]) : "unknown";
+    return { kind: "array", of: inner };
+  }
+  if (typeof value === "object") {
+    const shape = {};
+    for (const [k, v] of Object.entries(value)) shape[k] = inferType(v);
+    return { kind: "object", fields: shape };
+  }
+  if (typeof value === "string") {
+    // recognize a few common semantic string types
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) return "string<iso-datetime>";
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return "string<email>";
+    return "string";
+  }
+  return typeof value; // number | boolean
+}
+
+// Merge two inferred type descriptors, widening when they disagree.
+export function mergeTypes(a, b) {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  if (JSON.stringify(a) === JSON.stringify(b)) return a;
+  // null + T  =>  T (nullable)
+  if (a === "null") return { nullable: true, type: b };
+  if (b === "null") return { nullable: true, type: a };
+  if (typeof a === "object" && typeof b === "object" && a.kind === "object" && b.kind === "object") {
+    const fields = { ...a.fields };
+    for (const [k, t] of Object.entries(b.fields)) fields[k] = mergeTypes(fields[k], t);
+    return { kind: "object", fields };
+  }
+  return { oneOf: [a, b] };
+}
+
+// Normalize a request path: strip query, replace numeric id segments with :id.
+export function normalizePath(rawPath) {
+  const [p, q] = rawPath.split("?");
+  const norm = p
+    .split("/")
+    .map((seg) => (/^\d+$/.test(seg) ? ":id" : seg))
+    .join("/");
+  const query = q ? [...new URLSearchParams(q).keys()] : [];
+  return { path: norm, query };
+}
+
+// ---- API contract recovery --------------------------------------------------
+
+// Build a per-endpoint contract from all captured network entries.
+// Keyed by "METHOD path"; merges request/response shapes and records status codes.
+export function buildApiContract(allEntries) {
+  const byKey = new Map();
+  for (const e of allEntries) {
+    const { path, query } = normalizePath(e.url);
+    const key = `${e.method} ${path}`;
+    let ep = byKey.get(key);
+    if (!ep) {
+      ep = { method: e.method, path, query: new Set(), requestShape: undefined, responses: {} };
+      byKey.set(key, ep);
+    }
+    for (const q of query) ep.query.add(q);
+    if (e.requestBody && typeof e.requestBody === "object")
+      ep.requestShape = mergeTypes(ep.requestShape, inferType(e.requestBody));
+    const sc = String(e.status);
+    if (e.responseBody !== null && e.responseBody !== undefined)
+      ep.responses[sc] = mergeTypes(ep.responses[sc], inferType(e.responseBody));
+    else ep.responses[sc] = ep.responses[sc] || "<<no-json-body>>";
+  }
+  return [...byKey.values()]
+    .map((ep) => ({ ...ep, query: [...ep.query].sort() }))
+    .sort((a, b) => (a.path + a.method).localeCompare(b.path + b.method));
+}
+
+// Derive named entities from the API contract. An entity is the object shape returned
+// by a GET that yields a single resource (or the element shape of a list response).
+export function buildDataModel(apiContract) {
+  const entities = new Map();
+  function recordEntity(name, shape, source) {
+    if (!shape || shape.kind !== "object") return;
+    const prev = entities.get(name);
+    entities.set(name, { name, shape: prev ? mergeTypes(prev.shape, shape) : shape, sources: prev ? [...prev.sources, source] : [source] });
+  }
+  for (const ep of apiContract) {
+    const ok = ep.responses["200"] || ep.responses["201"];
+    if (!ok || typeof ok !== "object") continue;
+    // entity name from the collection segment, singularized crudely
+    const segs = ep.path.split("/").filter((s) => s && s !== ":id" && s !== "api");
+    const collection = segs[segs.length - 1] || "Resource";
+    const name = singular(collection);
+    if (ok.kind === "object" && ok.fields) {
+      // list response shaped like { contacts: [...], total } -> pull the array element
+      const arrayField = Object.values(ok.fields).find((f) => f && f.kind === "array" && f.of && f.of.kind === "object");
+      if (arrayField) recordEntity(name, arrayField.of, `${ep.method} ${ep.path} (list)`);
+      else recordEntity(name, ok, `${ep.method} ${ep.path}`);
+    }
+  }
+  return [...entities.values()].map((e) => ({
+    name: capitalize(e.name),
+    sources: e.sources,
+    fields: Object.entries(e.shape.fields).map(([fname, t]) => ({ name: fname, type: renderType(t) })),
+  }));
+}
+
+function singular(w) {
+  return w.endsWith("ies") ? w.slice(0, -3) + "y" : w.endsWith("s") ? w.slice(0, -1) : w;
+}
+function capitalize(w) {
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+// Render a type descriptor as a compact human/agent-readable string.
+export function renderType(t) {
+  if (t === undefined) return "unknown";
+  if (typeof t === "string") return t;
+  if (t.kind === "array") return `${renderType(t.of)}[]`;
+  if (t.kind === "object") return "{ " + Object.entries(t.fields).map(([k, v]) => `${k}: ${renderType(v)}`).join(", ") + " }";
+  if (t.nullable) return `${renderType(t.type)} | null`;
+  if (t.oneOf) return t.oneOf.map(renderType).join(" | ");
+  return "unknown";
+}

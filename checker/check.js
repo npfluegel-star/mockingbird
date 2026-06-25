@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+// M3 Conformance Checker + M4 fix-task emitter.
+//   node check.js --suite ../clonespec/conformance-suite.json --golden ../captures/original \
+//                 --base http://localhost:5173 --out ../captures/clone --report ../clonespec/conformance-report.json
+//
+// Replays the conformance suite against the running CLONE, captures the same four
+// streams, and grades each probe against the GOLDEN capture on three layers. Emits a
+// conformance report and a list of targeted fix-tasks (the input to cub's next round).
+
+import fs from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { runProbe } from "../cloner/lib/recorder.js";
+import { structuralDiff, visualDiff, behavioralDiff } from "./lib/diff.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function parseArgs(argv) {
+  const a = {
+    suite: path.join(__dirname, "..", "clonespec", "conformance-suite.json"),
+    golden: path.join(__dirname, "..", "captures", "original"),
+    base: "http://localhost:5173",
+    out: path.join(__dirname, "..", "captures", "clone"),
+    report: path.join(__dirname, "..", "clonespec", "conformance-report.json"),
+    visualTolerance: 0.02,
+    structuralThreshold: 0.9,
+  };
+  for (let i = 2; i < argv.length; i++) {
+    const k = argv[i];
+    if (k === "--suite") a.suite = argv[++i];
+    else if (k === "--golden") a.golden = argv[++i];
+    else if (k === "--base") a.base = argv[++i];
+    else if (k === "--out") a.out = argv[++i];
+    else if (k === "--report") a.report = argv[++i];
+    else if (k === "--visual-tolerance") a.visualTolerance = Number(argv[++i]);
+    else if (k === "--structural-threshold") a.structuralThreshold = Number(argv[++i]);
+  }
+  return a;
+}
+
+async function readJson(p) {
+  return JSON.parse(await fs.readFile(p, "utf8"));
+}
+
+function fixTaskFor(probe, layers) {
+  const notes = [];
+  for (const l of layers) {
+    if (l.pass) continue;
+    if (l.layer === "structural")
+      notes.push(`Structure off (Dice ${l.score} < ${l.threshold}). Missing/short elements: ${(l.missing || []).map((m) => `${m.sig}(want ${m.golden}, have ${m.clone})`).join(", ") || "—"}.`);
+    if (l.layer === "visual")
+      notes.push(`Visual off (${Math.round(l.mismatchRatio * 100)}% pixels differ, tol ${l.tolerance * 100}%).${l.sizeMismatch ? ` Size mismatch golden=${l.sizeMismatch.golden} clone=${l.sizeMismatch.clone}.` : ""}`);
+    if (l.layer === "behavioral")
+      notes.push(`Behavior off: ${(l.failures || []).map((f) => `${f.call} — ${f.issue}${f.golden ? ` (want ${f.golden}, got ${f.clone})` : ""}`).join("; ")}.`);
+  }
+  return { probe: probe.id, screen: probe.name, route: probe.steps.find((s) => s.action === "goto")?.path, instructions: notes };
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  const suite = await readJson(args.suite);
+  const baseURL = args.base.replace(/\/$/, "");
+
+  console.log(`Conformance check: ${suite.probes.length} probes against clone ${baseURL}`);
+  console.log(`  golden: ${args.golden}\n`);
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
+  const probeReports = [];
+  try {
+    for (const probe of suite.probes) {
+      // 1. capture the clone for this probe
+      const cap = await runProbe(context, baseURL, probe, args.out);
+      const cloneDir = path.join(args.out, probe.id);
+      const goldenDir = path.join(args.golden, probe.id);
+
+      if (!cap.ok || !existsSync(path.join(cloneDir, "tree.json"))) {
+        probeReports.push({ id: probe.id, name: probe.name, pass: false, error: cap.error || "capture failed", layers: [] });
+        console.log(`  ✗ ${probe.id}  — capture failed: ${cap.error || "unknown"}`);
+        continue;
+      }
+
+      // 2. diff three layers against golden
+      const [goldenTree, cloneTree, goldenNet, cloneNet] = await Promise.all([
+        readJson(path.join(goldenDir, "tree.json")),
+        readJson(path.join(cloneDir, "tree.json")),
+        readJson(path.join(goldenDir, "network.json")),
+        readJson(path.join(cloneDir, "network.json")),
+      ]);
+      const structural = structuralDiff(goldenTree, cloneTree, args.structuralThreshold);
+      const visual = visualDiff(path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), args.visualTolerance);
+      delete visual._diffPng; // keep report JSON-clean
+      const behavioral = behavioralDiff(goldenNet, cloneNet);
+
+      const layers = [structural, visual, behavioral];
+      const pass = layers.every((l) => l.pass);
+      probeReports.push({ id: probe.id, name: probe.name, pass, layers });
+      const mark = pass ? "✓" : "✗";
+      console.log(
+        `  ${mark} ${probe.id.padEnd(22)} struct ${structural.score} | visual ${visual.score} | behav ${behavioral.score}`
+      );
+    }
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+
+  const passed = probeReports.filter((r) => r.pass).length;
+  const fixTasks = probeReports
+    .filter((r) => !r.pass)
+    .map((r) => fixTaskFor(suite.probes.find((p) => p.id === r.id), r.layers || []));
+
+  const report = {
+    target: suite.target,
+    cloneBase: baseURL,
+    checkedAt: new Date().toISOString(),
+    summary: { total: probeReports.length, passed, failed: probeReports.length - passed },
+    probes: probeReports,
+    fixTasks,
+  };
+  await fs.mkdir(path.dirname(args.report), { recursive: true });
+  await fs.writeFile(args.report, JSON.stringify(report, null, 2));
+
+  console.log(`\n${passed}/${probeReports.length} probes conform → ${args.report}`);
+  if (passed < probeReports.length) {
+    console.log(`\nFix-tasks for next cub round:`);
+    for (const ft of fixTasks) console.log(`  • [${ft.probe}] ${ft.instructions.join(" ")}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`\n✅ Clone conforms to the original on all probes (structural + pixel-visual + behavioral).`);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
