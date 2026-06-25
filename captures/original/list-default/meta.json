@@ -1,0 +1,16 @@
+{
+  "id": "list-default",
+  "name": "Contacts list (default)",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "table tbody tr"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/",
+  "capturedAt": "2026-06-25T16:35:40.313Z"
+}

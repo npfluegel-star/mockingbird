@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contacts</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"system-ui","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:400;line-height:22.5px;color:rgb(27,34,48);background-color:rgb(246,247,249)}
+a{text-decoration:none;color:inherit}
+h1{font-size:20px;font-weight:700;line-height:30px;letter-spacing:-0.2px}
+h2{font-size:28px;font-weight:700;line-height:42px;letter-spacing:-0.56px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background-color:rgb(255,255,255);border-bottom:1px solid rgb(227,230,234)}
+.container{width:880px;margin:0 110px;padding:32px}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;font-size:15px;font-weight:600;line-height:22.5px;border-radius:6px;cursor:pointer;text-decoration:none;border:1px solid transparent;font-family:-apple-system,"system-ui","Segoe UI",Roboto,Helvetica,Arial,sans-serif;white-space:nowrap}
+.btn-primary{background-color:rgb(59,91,219);color:rgb(255,255,255);border-color:transparent}
+.btn-secondary{background-color:rgb(255,255,255);color:rgb(27,34,48);border-color:rgb(227,230,234)}
+.btn-danger{background-color:rgb(255,255,255);color:rgb(214,51,108);border-color:rgb(227,230,234)}
+.toolbar{display:flex;gap:12px;margin-bottom:16px;align-items:center}
+.toolbar input[type=search]{flex:1;height:36px;padding:8px 12px;font-family:inherit;font-size:15px;border:1px solid rgb(227,230,234);border-radius:6px;background-color:rgb(255,255,255);color:rgb(27,34,48);outline:none}
+.toolbar select{height:38px;padding:8px 12px;font-family:inherit;font-size:15px;border:1px solid rgb(227,230,234);border-radius:6px;background-color:rgb(255,255,255);color:rgb(27,34,48)}
+.card{background-color:rgb(255,255,255);border:1px solid rgb(227,230,234);border-radius:10px;box-shadow:rgba(20,30,50,0.06) 0px 1px 2px 0px,rgba(20,30,50,0.05) 0px 4px 12px 0px;padding:0}
+form.card{padding:24px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;font-weight:700;line-height:19.5px;letter-spacing:0.52px;text-transform:uppercase;color:rgb(91,102,117);padding:12px 16px;border-bottom:1px solid rgb(227,230,234)}
+td{padding:12px 16px;border-bottom:1px solid rgb(227,230,234);font-size:15px;color:rgb(27,34,48)}
+.cell-name{font-weight:600;color:rgb(27,34,48)}
+.cell-muted{color:rgb(91,102,117)}
+.badge{display:inline-block;padding:2px 12px;border-radius:999px;font-size:13px;font-weight:600;color:rgb(255,255,255);line-height:19.5px}
+.badge-Active{background-color:rgb(47,158,68)}
+.badge-Lead{background-color:rgb(240,140,0)}
+.badge-Archived{background-color:rgb(134,142,150)}
+.detail-grid{display:grid;grid-template-columns:140px 610px;gap:12px 16px;margin:15px 0;padding:24px}
+dt{font-size:13px;color:rgb(91,102,117);line-height:19.5px}
+dd{font-size:15px;color:rgb(27,34,48);margin-left:0;line-height:22.5px}
+.detail-actions{display:flex;gap:12px;padding:0 24px 24px 24px}
+.field{margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;line-height:19.5px;margin-bottom:8px;color:rgb(27,34,48)}
+input[type=text],input[type=email]{display:block;width:100%;height:36px;padding:8px 12px;font-family:inherit;font-size:15px;border:1px solid rgb(227,230,234);border-radius:6px;background-color:rgb(255,255,255);color:rgb(27,34,48);outline:none}
+form select{display:block;width:100%;height:38px;padding:8px 12px;font-family:inherit;font-size:15px;border:1px solid rgb(227,230,234);border-radius:6px;background-color:rgb(255,255,255);color:rgb(27,34,48)}
+textarea{display:block;width:100%;height:90px;padding:8px 12px;font-family:inherit;font-size:15px;border:1px solid rgb(227,230,234);border-radius:6px;background-color:rgb(255,255,255);color:rgb(27,34,48);resize:vertical;outline:none}
+.error{margin-top:4px;font-size:13px;color:rgb(214,51,108);min-height:0;line-height:19.5px}
+.form-actions{display:flex;gap:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1><a href="#/">Contacts</a></h1>
+  <a class="btn btn-primary" href="#/new" data-testid="new-contact">+ New contact</a>
+</header>
+<main class="container" id="app"></main>
+<script>
+(function(){
+  var app = document.getElementById('app');
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function(k) {
+        if (k === 'className') node.className = attrs[k];
+        else if (k === 'style') node.style.cssText = attrs[k];
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    if (children) {
+      children.forEach(function(c) {
+        if (c == null) return;
+        if (typeof c === 'string') node.appendChild(document.createTextNode(c));
+        else node.appendChild(c);
+      });
+    }
+    return node;
+  }
+
+  function badge(status) {
+    return el('span', { className: 'badge badge-' + status }, [status]);
+  }
+
+  function renderList(contacts) {
+    var rows = contacts.map(function(c) {
+      return el('tr', {}, [
+        el('td', { className: 'cell-name' }, [c.name]),
+        el('td', { className: 'cell-muted' }, [c.email]),
+        el('td', { className: 'cell-muted' }, [c.company]),
+        el('td', {}, [badge(c.status)])
+      ]);
+    });
+    return el('div', { className: 'card' }, [
+      el('table', {}, [
+        el('thead', {}, [el('tr', {}, [
+          el('th', {}, ['Name']),
+          el('th', {}, ['Email']),
+          el('th', {}, ['Company']),
+          el('th', {}, ['Status'])
+        ])]),
+        el('tbody', {}, rows)
+      ])
+    ]);
+  }
+
+  function showList(filterStatus) {
+    var url = '/api/contacts';
+    if (filterStatus) url += '?status=' + encodeURIComponent(filterStatus);
+    fetch(url).then(function(r){ return r.json(); }).then(function(data) {
+      var searchInput = el('input', { type: 'search', id: 'filter-search', placeholder: 'Search name, email, company...' }, []);
+      var opts = [
+        el('option', { value: '' }, ['All statuses']),
+        el('option', { value: 'Lead' }, ['Lead']),
+        el('option', { value: 'Active' }, ['Active']),
+        el('option', { value: 'Archived' }, ['Archived'])
+      ];
+      var statusSel = el('select', { id: 'filter-status' }, opts);
+      if (filterStatus) statusSel.value = filterStatus;
+
+      statusSel.addEventListener('change', function() {
+        showList(statusSel.value);
+      });
+
+      var toolbar = el('div', { className: 'toolbar' }, [searchInput, statusSel]);
+      var card = renderList(data.contacts);
+      var pageHead = el('div', { className: 'page-head' }, [
+        el('h2', {}, ['Contacts']),
+        el('a', { className: 'btn btn-primary', href: '#/new' }, ['+ New contact'])
+      ]);
+      app.innerHTML = '';
+      app.appendChild(pageHead);
+      app.appendChild(toolbar);
+      app.appendChild(card);
+    });
+  }
+
+  function showDetail(id) {
+    fetch('/api/contacts/' + id).then(function(r){ return r.json(); }).then(function(c) {
+      var dl = el('dl', { className: 'detail-grid' }, [
+        el('dt', {}, ['Status']),
+        el('dd', {}, [badge(c.status)]),
+        el('dt', {}, ['Email']),
+        el('dd', {}, [c.email]),
+        el('dt', {}, ['Company']),
+        el('dd', {}, [c.company]),
+        el('dt', {}, ['Notes']),
+        el('dd', {}, [c.notes]),
+        el('dt', {}, ['Updated']),
+        el('dd', { className: 'cell-muted' }, [c.updatedAt])
+      ]);
+      var delBtn = el('button', { className: 'btn btn-danger' }, ['Delete']);
+      delBtn.addEventListener('click', function() {
+        fetch('/api/contacts/' + c.id, { method: 'DELETE' }).then(function() {
+          window.location.hash = '#/';
+        });
+      });
+      var actions = el('div', { className: 'detail-actions' }, [
+        el('a', { className: 'btn btn-primary', href: '#/contact/' + c.id + '/edit' }, ['Edit']),
+        delBtn
+      ]);
+      var card = el('div', { className: 'card' }, [dl, actions]);
+      var pageHead = el('div', { className: 'page-head' }, [
+        el('h2', {}, [c.name]),
+        el('a', { className: 'btn btn-secondary', href: '#/' }, ['← Back'])
+      ]);
+      app.innerHTML = '';
+      app.appendChild(pageHead);
+      app.appendChild(card);
+    });
+  }
+
+  function buildForm(contact, isEdit) {
+    var form = document.createElement('form');
+    form.id = 'contact-form';
+    form.className = 'card';
+    form.setAttribute('novalidate', '');
+
+    function field(labelText, input, errKey) {
+      var errDiv = el('div', { className: 'error', 'data-error': errKey }, []);
+      return el('div', { className: 'field' }, [el('label', {}, [labelText]), input, errDiv]);
+    }
+
+    var nameIn = el('input', { type: 'text', id: 'f-name', name: 'name', value: contact ? contact.name : '' }, []);
+    var emailIn = el('input', { type: 'email', id: 'f-email', name: 'email', value: contact ? contact.email : '' }, []);
+    var companyIn = el('input', { type: 'text', id: 'f-company', name: 'company', value: contact ? contact.company : '' }, []);
+    var statusSel = el('select', { name: 'status' }, [
+      el('option', { value: 'Lead' }, ['Lead']),
+      el('option', { value: 'Active' }, ['Active']),
+      el('option', { value: 'Archived' }, ['Archived'])
+    ]);
+    if (contact) statusSel.value = contact.status;
+    var notesArea = el('textarea', { name: 'notes' }, [contact ? contact.notes : '']);
+
+    form.appendChild(field('Name', nameIn, 'name'));
+    form.appendChild(field('Email', emailIn, 'email'));
+    form.appendChild(field('Company', companyIn, 'company'));
+    form.appendChild(el('div', { className: 'field' }, [el('label', {}, ['Status']), statusSel]));
+    form.appendChild(el('div', { className: 'field' }, [el('label', {}, ['Notes']), notesArea]));
+
+    var submitLabel = isEdit ? 'Save changes' : 'Create contact';
+    var cancelHref = isEdit ? '#/contact/' + (contact ? contact.id : '') : '#/';
+    var formActions = el('div', { className: 'form-actions' }, [
+      el('button', { type: 'submit', className: 'btn btn-primary' }, [submitLabel]),
+      el('a', { className: 'btn btn-secondary', href: cancelHref }, ['Cancel'])
+    ]);
+    form.appendChild(formActions);
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      form.querySelectorAll('.error').forEach(function(d) { d.textContent = ''; });
+      var body = { name: nameIn.value, email: emailIn.value, company: companyIn.value, status: statusSel.value, notes: notesArea.value };
+      var method = isEdit ? 'PUT' : 'POST';
+      var url = isEdit ? '/api/contacts/' + contact.id : '/api/contacts';
+      fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function(r) {
+          if (r.status === 201 || r.status === 200) {
+            return r.json().then(function(c) { window.location.hash = '#/contact/' + c.id; });
+          } else if (r.status === 422) {
+            return r.json().then(function(data) {
+              var errs = data.errors || {};
+              Object.keys(errs).forEach(function(k) {
+                var errEl = form.querySelector('.error[data-error="' + k + '"]');
+                if (errEl) errEl.textContent = errs[k];
+              });
+            });
+          }
+        });
+    });
+    return form;
+  }
+
+  function showNew() {
+    var form = buildForm(null, false);
+    var pageHead = el('div', { className: 'page-head' }, [
+      el('h2', {}, ['New contact']),
+      el('a', { className: 'btn btn-secondary', href: '#/' }, ['Cancel'])
+    ]);
+    app.innerHTML = '';
+    app.appendChild(pageHead);
+    app.appendChild(form);
+  }
+
+  function showEdit(id) {
+    fetch('/api/contacts/' + id).then(function(r){ return r.json(); }).then(function(contact) {
+      var form = buildForm(contact, true);
+      var pageHead = el('div', { className: 'page-head' }, [
+        el('h2', {}, ['Edit contact']),
+        el('a', { className: 'btn btn-secondary', href: '#/contact/' + id }, ['Cancel'])
+      ]);
+      app.innerHTML = '';
+      app.appendChild(pageHead);
+      app.appendChild(form);
+    });
+  }
+
+  function route() {
+    var hash = window.location.hash || '#/';
+    var path = hash.replace(/^#/, '') || '/';
+    var editM = /^\/contact\/(\d+)\/edit$/.exec(path);
+    var detailM = /^\/contact\/(\d+)$/.exec(path);
+    if (editM) {
+      showEdit(Number(editM[1]));
+    } else if (path === '/new') {
+      showNew();
+    } else if (detailM) {
+      showDetail(Number(detailM[1]));
+    } else {
+      showList('');
+    }
+  }
+
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>

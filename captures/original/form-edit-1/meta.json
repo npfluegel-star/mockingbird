@@ -1,0 +1,16 @@
+{
+  "id": "form-edit-1",
+  "name": "Edit contact form (id 1)",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/contact/1/edit"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#contact-form"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/contact/1/edit",
+  "capturedAt": "2026-06-25T16:35:43.363Z"
+}

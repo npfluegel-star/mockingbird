@@ -1,0 +1,86 @@
+[
+  {
+    "method": "GET",
+    "url": "/api/contacts",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "contacts": [
+        {
+          "id": 1,
+          "name": "Ada Lovelace",
+          "email": "ada@analytical.engine",
+          "company": "Analytical Engine Co",
+          "status": "Active",
+          "notes": "First programmer. Owes a demo.",
+          "createdAt": "2024-01-15T10:00:00.000Z",
+          "updatedAt": "2024-01-15T10:00:00.000Z"
+        },
+        {
+          "id": 2,
+          "name": "Alan Turing",
+          "email": "alan@bletchley.uk",
+          "company": "Bletchley Park",
+          "status": "Lead",
+          "notes": "Intro'd via the cipher group.",
+          "createdAt": "2024-01-15T10:00:00.000Z",
+          "updatedAt": "2024-01-15T10:00:00.000Z"
+        },
+        {
+          "id": 3,
+          "name": "Grace Hopper",
+          "email": "grace@navy.mil",
+          "company": "US Navy",
+          "status": "Active",
+          "notes": "Compiler pioneer. Loves a nanosecond.",
+          "createdAt": "2024-01-15T10:00:00.000Z",
+          "updatedAt": "2024-01-15T10:00:00.000Z"
+        },
+        {
+          "id": 4,
+          "name": "Katherine Johnson",
+          "email": "kjohnson@nasa.gov",
+          "company": "NASA",
+          "status": "Archived",
+          "notes": "Trajectory legend. Re-engage Q3.",
+          "createdAt": "2024-01-15T10:00:00.000Z",
+          "updatedAt": "2024-01-15T10:00:00.000Z"
+        }
+      ],
+      "total": 4
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/contacts?status=Active",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "contacts": [
+        {
+          "id": 1,
+          "name": "Ada Lovelace",
+          "email": "ada@analytical.engine",
+          "company": "Analytical Engine Co",
+          "status": "Active",
+          "notes": "First programmer. Owes a demo.",
+          "createdAt": "2024-01-15T10:00:00.000Z",
+          "updatedAt": "2024-01-15T10:00:00.000Z"
+        },
+        {
+          "id": 3,
+          "name": "Grace Hopper",
+          "email": "grace@navy.mil",
+          "company": "US Navy",
+          "status": "Active",
+          "notes": "Compiler pioneer. Loves a nanosecond.",
+          "createdAt": "2024-01-15T10:00:00.000Z",
+          "updatedAt": "2024-01-15T10:00:00.000Z"
+        }
+      ],
+      "total": 2
+    }
+  }
+]

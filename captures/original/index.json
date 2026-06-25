@@ -1,0 +1,45 @@
+{
+  "target": "fixture-contacts",
+  "baseURL": "http://localhost:4173",
+  "label": "original",
+  "capturedAt": "2026-06-25T16:35:44.250Z",
+  "probeCount": 6,
+  "results": [
+    {
+      "id": "list-default",
+      "ok": true,
+      "requests": 1,
+      "finalUrl": "http://localhost:4173/"
+    },
+    {
+      "id": "list-filter-active",
+      "ok": true,
+      "requests": 2,
+      "finalUrl": "http://localhost:4173/#/?status=Active"
+    },
+    {
+      "id": "detail-1",
+      "ok": true,
+      "requests": 1,
+      "finalUrl": "http://localhost:4173/#/contact/1"
+    },
+    {
+      "id": "form-new",
+      "ok": true,
+      "requests": 0,
+      "finalUrl": "http://localhost:4173/#/new"
+    },
+    {
+      "id": "form-edit-1",
+      "ok": true,
+      "requests": 1,
+      "finalUrl": "http://localhost:4173/#/contact/1/edit"
+    },
+    {
+      "id": "form-validation-error",
+      "ok": true,
+      "requests": 1,
+      "finalUrl": "http://localhost:4173/#/new"
+    }
+  ]
+}

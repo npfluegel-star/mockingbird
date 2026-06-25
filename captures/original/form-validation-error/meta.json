@@ -1,0 +1,34 @@
+{
+  "id": "form-validation-error",
+  "name": "Form shows validation errors on bad input",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/new"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#contact-form"
+    },
+    {
+      "action": "fill",
+      "selector": "#f-name",
+      "value": ""
+    },
+    {
+      "action": "fill",
+      "selector": "#f-email",
+      "value": "not-an-email"
+    },
+    {
+      "action": "click",
+      "selector": "#contact-form button[type=submit]"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": ".error[data-error=email]:not(:empty)"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/new",
+  "capturedAt": "2026-06-25T16:35:44.218Z"
+}

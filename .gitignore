@@ -1,7 +1,13 @@
 node_modules/
-captures/
 *.log
+clone.run.log
 .DS_Store
 __pycache__/
 .venv/
-clone/
+
+# local cub orchestration state (job/iteration bookkeeping)
+.cub/
+
+# transient capture runs — regenerable. Keep ONLY the golden oracle (captures/original).
+captures/*
+!captures/original/

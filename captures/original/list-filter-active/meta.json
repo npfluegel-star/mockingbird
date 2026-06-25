@@ -1,0 +1,25 @@
+{
+  "id": "list-filter-active",
+  "name": "Contacts list filtered to Active",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#filter-status"
+    },
+    {
+      "action": "select",
+      "selector": "#filter-status",
+      "value": "Active"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "table tbody tr"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/?status=Active",
+  "capturedAt": "2026-06-25T16:35:41.132Z"
+}
