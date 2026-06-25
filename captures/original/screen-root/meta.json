@@ -1,6 +1,7 @@
 {
   "id": "screen-root",
   "name": "Root screen",
+  "mutates": false,
   "steps": [
     {
       "action": "goto",
@@ -12,5 +13,5 @@
     }
   ],
   "finalUrl": "http://localhost:4173/",
-  "capturedAt": "2026-06-25T17:30:45.004Z"
+  "capturedAt": "2026-06-25T18:22:49.487Z"
 }

@@ -107,7 +107,7 @@ async function applyStep(page, baseURL, step) {
       await page.selectOption(step.selector, step.value);
       break;
     case "waitForSelector":
-      await page.waitForSelector(step.selector, { timeout: step.timeout || 5000 });
+      await page.waitForSelector(step.selector, { timeout: step.timeout || 5000, state: step.state || "visible" });
       break;
     case "waitForTimeout":
       await page.waitForTimeout(step.ms || 250);
@@ -144,7 +144,7 @@ export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
     await fs.writeFile(
       path.join(probeDir, "meta.json"),
       JSON.stringify(
-        { id: probe.id, name: probe.name, steps: probe.steps, finalUrl: page.url(), capturedAt: new Date().toISOString() },
+        { id: probe.id, name: probe.name, mutates: probe.mutates || false, steps: probe.steps, finalUrl: page.url(), capturedAt: new Date().toISOString() },
         null,
         2
       )

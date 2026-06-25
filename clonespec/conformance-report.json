@@ -1,15 +1,16 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-25T17:59:28.125Z",
+  "checkedAt": "2026-06-25T18:23:18.758Z",
   "summary": {
-    "total": 9,
-    "passed": 9,
+    "total": 12,
+    "passed": 12,
     "failed": 0
   },
   "coverage": {
     "spec": {
       "endpointsObserved": [
+        "DELETE /api/contacts/:id",
         "GET /api/contacts/:id",
         "PUT /api/contacts/:id",
         "GET /api/contacts",
@@ -18,25 +19,9 @@
       "collections": [
         "/api/contacts"
       ],
-      "crudGaps": [
-        {
-          "collection": "/api/contacts",
-          "observed": [
-            "GET-list",
-            "GET-one",
-            "POST",
-            "PUT"
-          ],
-          "missing": [
-            "DELETE"
-          ],
-          "suggestedProbes": [
-            "DELETE /api/contacts/:id"
-          ]
-        }
-      ],
+      "crudGaps": [],
       "screensProbed": {
-        "count": 9,
+        "count": 12,
         "routes": [
           "/",
           "/?status=Lead",
@@ -46,13 +31,16 @@
           "/contact/1",
           "/contact/1/edit",
           "/contact/1/edit",
-          "/contact/1/edit"
+          "/contact/1/edit",
+          "/contact/5",
+          "/",
+          "/contact/1"
         ]
       }
     },
     "probes": {
-      "total": 9,
-      "ranAndGraded": 9,
+      "total": 12,
+      "ranAndGraded": 12,
       "failedToRun": []
     }
   },
@@ -222,7 +210,7 @@
           "layer": "style-token",
           "pass": true,
           "score": 1,
-          "comparedProps": 330,
+          "comparedProps": 331,
           "mismatches": [],
           "missingSelectors": []
         },
@@ -379,6 +367,117 @@
           "pass": true,
           "score": 0.997,
           "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new--create",
+      "name": "Screen /new — create (POST)",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 333,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 1,
+          "mismatchRatio": 0,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id--delete",
+      "name": "Screen /contact/:id — delete (DELETE)",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 456,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.996,
+          "mismatchRatio": 0.004,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--update",
+      "name": "Screen /contact/:id/edit — update (PUT)",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 333,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 1,
+          "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
         },

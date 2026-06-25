@@ -1,6 +1,7 @@
 {
   "id": "screen-contact-id",
   "name": "Screen /contact/:id",
+  "mutates": false,
   "steps": [
     {
       "action": "goto",
@@ -12,5 +13,5 @@
     }
   ],
   "finalUrl": "http://localhost:4173/#/contact/1",
-  "capturedAt": "2026-06-25T17:30:48.080Z"
+  "capturedAt": "2026-06-25T18:22:52.467Z"
 }

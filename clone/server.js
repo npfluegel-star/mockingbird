@@ -103,8 +103,7 @@ const server = http.createServer(function(req, res) {
     var delId = Number(idMatch[1]);
     var idx = contacts.findIndex(function(c) { return c.id === delId; });
     if (idx !== -1) contacts.splice(idx, 1);
-    res.writeHead(204);
-    res.end();
+    sendJson(res, 200, { deleted: delId });
     return;
   }
 

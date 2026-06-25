@@ -2,7 +2,7 @@
   {
     "selector": ".badge.badge-Active",
     "tag": "span",
-    "count": 3,
+    "count": 5,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -45,7 +45,7 @@
   {
     "selector": ".badge.badge-Archived",
     "tag": "span",
-    "count": 1,
+    "count": 2,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -88,7 +88,7 @@
   {
     "selector": ".badge.badge-Lead",
     "tag": "span",
-    "count": 2,
+    "count": 4,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -131,7 +131,7 @@
   {
     "selector": ".btn.btn-danger",
     "tag": "button",
-    "count": 1,
+    "count": 3,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -174,7 +174,7 @@
   {
     "selector": ".btn.btn-primary",
     "tag": "a",
-    "count": 18,
+    "count": 24,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -217,7 +217,7 @@
   {
     "selector": ".btn.btn-secondary",
     "tag": "a",
-    "count": 13,
+    "count": 15,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -260,7 +260,7 @@
   {
     "selector": ".card",
     "tag": "div",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "block",
       "position": "static",
@@ -303,7 +303,7 @@
   {
     "selector": ".cell-muted",
     "tag": "td",
-    "count": 11,
+    "count": 19,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -346,7 +346,7 @@
   {
     "selector": ".cell-name",
     "tag": "td",
-    "count": 5,
+    "count": 8,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -389,7 +389,7 @@
   {
     "selector": ".container",
     "tag": "main",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "block",
       "position": "static",
@@ -432,7 +432,7 @@
   {
     "selector": ".detail-actions",
     "tag": "div",
-    "count": 1,
+    "count": 3,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -475,7 +475,7 @@
   {
     "selector": ".detail-grid",
     "tag": "dl",
-    "count": 1,
+    "count": 3,
     "styles": {
       "display": "grid",
       "position": "static",
@@ -647,7 +647,7 @@
   {
     "selector": ".page-head",
     "tag": "div",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -690,7 +690,7 @@
   {
     "selector": ".toolbar",
     "tag": "div",
-    "count": 2,
+    "count": 3,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -733,7 +733,7 @@
   {
     "selector": ".topbar",
     "tag": "header",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -776,7 +776,7 @@
   {
     "selector": "a",
     "tag": "a",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "inline",
       "position": "static",
@@ -819,7 +819,7 @@
   {
     "selector": "body",
     "tag": "body",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "block",
       "position": "static",
@@ -862,7 +862,7 @@
   {
     "selector": "dd",
     "tag": "dd",
-    "count": 4,
+    "count": 12,
     "styles": {
       "display": "block",
       "position": "static",
@@ -905,7 +905,7 @@
   {
     "selector": "dt",
     "tag": "dt",
-    "count": 5,
+    "count": 15,
     "styles": {
       "display": "block",
       "position": "static",
@@ -948,7 +948,7 @@
   {
     "selector": "h1",
     "tag": "h1",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "block",
       "position": "static",
@@ -991,12 +991,12 @@
   {
     "selector": "h2",
     "tag": "h2",
-    "count": 9,
+    "count": 12,
     "styles": {
       "display": "block",
       "position": "static",
       "boxSizing": "border-box",
-      "width": "158.984px",
+      "width": "115.469px",
       "height": "42px",
       "marginTop": "0px",
       "marginRight": "0px",
@@ -1034,7 +1034,7 @@
   {
     "selector": "input",
     "tag": "input",
-    "count": 20,
+    "count": 21,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -1120,7 +1120,7 @@
   {
     "selector": "option",
     "tag": "option",
-    "count": 26,
+    "count": 30,
     "styles": {
       "display": "block",
       "position": "static",
@@ -1163,7 +1163,7 @@
   {
     "selector": "select",
     "tag": "select",
-    "count": 8,
+    "count": 9,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -1206,7 +1206,7 @@
   {
     "selector": "table",
     "tag": "table",
-    "count": 2,
+    "count": 3,
     "styles": {
       "display": "table",
       "position": "static",
@@ -1249,7 +1249,7 @@
   {
     "selector": "tbody",
     "tag": "tbody",
-    "count": 2,
+    "count": 3,
     "styles": {
       "display": "table-row-group",
       "position": "static",
@@ -1292,7 +1292,7 @@
   {
     "selector": "td",
     "tag": "td",
-    "count": 5,
+    "count": 8,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -1378,7 +1378,7 @@
   {
     "selector": "th",
     "tag": "th",
-    "count": 8,
+    "count": 12,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -1421,7 +1421,7 @@
   {
     "selector": "thead",
     "tag": "thead",
-    "count": 2,
+    "count": 3,
     "styles": {
       "display": "table-header-group",
       "position": "static",
@@ -1464,7 +1464,7 @@
   {
     "selector": "tr",
     "tag": "tr",
-    "count": 7,
+    "count": 11,
     "styles": {
       "display": "table-row",
       "position": "static",

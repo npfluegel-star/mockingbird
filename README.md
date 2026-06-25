@@ -31,18 +31,29 @@ mockingbird/
 explore (M5) ──plan──► capture (M0) ──► emit-spec (M1) ──CloneSpec──► cub build (M2)
                                                                           │ clone/
                                                                           ▼
-                              9/9 ✅ ◄── conform.sh = Conformance Checker (M3/M4)
-                                          structural + pixel-visual + behavioral
+                             12/12 ✅ ◄── conform.sh = Conformance Checker (M3/M4)
+                                          structural + style-token + pixel-visual + behavioral
 ```
 
+The checker grades four layers per probe. **style-token** compares resolved
+computed-style values per selector (catches small-element color/spacing regressions the
+global pixel diff misses, immune to anti-aliasing). The report includes a **coverage**
+block (endpoints, per-collection CRUD gaps with suggested probes).
+
 ```
-# auto-discover a probe plan, capture it, emit the spec
-node cloner/explore.js   --base http://localhost:4173 --out cloner/plans/fixture-auto.json
-node cloner/capture.js   --plan cloner/plans/fixture-auto.json --label original
+# auto-discover a probe plan (optionally exercise safe create/update/delete), capture, emit
+node cloner/explore.js   --base http://localhost:4173 --out cloner/plans/fixture-auto.json --allow-delete
+node cloner/capture.js   --plan cloner/plans/fixture-auto.json --label original \
+                         --target-cmd "node $PWD/fixture/server.js"   # fresh target per mutation probe
 node cloner/emit-spec.js --capture captures/original --out clonespec
 # cub builds clone/ from clonespec, then the acceptance gate grades it against the oracle
-bash scripts/conform.sh        # exit 0 ⇔ every probe conforms
+bash scripts/conform.sh        # exit 0 ⇔ every probe conforms (mutations run isolated)
 ```
+
+**Safe mutations:** `--allow-mutations` generates create/update probes; `--allow-delete`
+additionally generates delete (destructive-keyword denylist always on). Mutating probes
+are tagged `mutates:true` and run against a **fresh, isolated target** per probe
+(`--target-cmd`), so writes never leak between probes.
 
 ## Scope & posture
 

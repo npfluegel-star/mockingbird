@@ -1,0 +1,46 @@
+{
+  "id": "screen-new--create",
+  "name": "Screen /new — create (POST)",
+  "mutates": true,
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/new"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#contact-form"
+    },
+    {
+      "action": "fill",
+      "selector": "#f-name",
+      "value": "Mockingbird Probe"
+    },
+    {
+      "action": "fill",
+      "selector": "#f-company",
+      "value": "Mockingbird Probe"
+    },
+    {
+      "action": "fill",
+      "selector": "#f-notes",
+      "value": "Mockingbird Probe"
+    },
+    {
+      "action": "fill",
+      "selector": "#f-email",
+      "value": "probe@example.com"
+    },
+    {
+      "action": "click",
+      "selector": "button.btn.btn-primary"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#contact-form",
+      "state": "detached"
+    }
+  ],
+  "finalUrl": "http://localhost:51285/#/contact/5",
+  "capturedAt": "2026-06-25T18:22:55.077Z"
+}

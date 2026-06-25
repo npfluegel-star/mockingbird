@@ -1,0 +1,25 @@
+{
+  "id": "screen-contact-id--delete",
+  "name": "Screen /contact/:id — delete (DELETE)",
+  "mutates": true,
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/contact/1"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#delete-btn"
+    },
+    {
+      "action": "click",
+      "selector": "#delete-btn"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "table tbody tr, .empty"
+    }
+  ],
+  "finalUrl": "http://localhost:51291/#/",
+  "capturedAt": "2026-06-25T18:22:55.859Z"
+}

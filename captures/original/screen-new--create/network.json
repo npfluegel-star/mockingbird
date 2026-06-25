@@ -1,0 +1,42 @@
+[
+  {
+    "method": "POST",
+    "url": "/api/contacts",
+    "status": 201,
+    "contentType": "application/json",
+    "requestBody": {
+      "name": "Mockingbird Probe",
+      "email": "probe@example.com",
+      "company": "Mockingbird Probe",
+      "status": "Lead",
+      "notes": "Mockingbird Probe"
+    },
+    "responseBody": {
+      "id": 5,
+      "name": "Mockingbird Probe",
+      "email": "probe@example.com",
+      "company": "Mockingbird Probe",
+      "status": "Lead",
+      "notes": "Mockingbird Probe",
+      "createdAt": "2026-06-25T18:22:55.027Z",
+      "updatedAt": "2026-06-25T18:22:55.027Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/contacts/5",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "id": 5,
+      "name": "Mockingbird Probe",
+      "email": "probe@example.com",
+      "company": "Mockingbird Probe",
+      "status": "Lead",
+      "notes": "Mockingbird Probe",
+      "createdAt": "2026-06-25T18:22:55.027Z",
+      "updatedAt": "2026-06-25T18:22:55.027Z"
+    }
+  }
+]

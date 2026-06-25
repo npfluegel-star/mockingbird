@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Acceptance gate for the clone build: start the clone, replay the ConformanceSuite
-# against it, and exit 0 ONLY if every probe conforms (structural + visual + behavioral)
-# to the captured original. This is cub's objective definition of "done" — the oracle.
+# against it, and exit 0 ONLY if every probe conforms (structural + style-token + visual
+# + behavioral) to the captured original. This is cub's definition of "done" — the
+# oracle. Mutation probes (mutates:true) run against fresh, isolated clone instances via
+# --target-cmd so writes never leak between probes.
 #
 # Convention: the clone MUST be runnable as `PORT=<n> node clone/server.js` and serve
 # both the SPA and its JSON API on that port.
@@ -30,7 +32,8 @@ node "$ROOT/checker/check.js" \
   --golden "$ROOT/captures/original" \
   --base "http://localhost:$PORT" \
   --out "$ROOT/captures/clone" \
-  --report "$ROOT/clonespec/conformance-report.json"
+  --report "$ROOT/clonespec/conformance-report.json" \
+  --target-cmd "node $ROOT/clone/server.js"
 RESULT=$?
 
 exit $RESULT

@@ -18,7 +18,7 @@ import { chromium } from "playwright";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
-  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0 };
+  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0, allowMutations: false, allowDelete: false };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i];
@@ -26,6 +26,11 @@ function parseArgs(argv) {
     else if (k === "--auth") a.auth = argv[++i];
     else if (k === "--max-states") a.maxStates = Number(argv[++i]);
     else if (k === "--throttle") a.throttle = Number(argv[++i]);
+    else if (k === "--allow-mutations") a.allowMutations = true;
+    else if (k === "--allow-delete") {
+      a.allowMutations = true;
+      a.allowDelete = true;
+    }
   }
   return a;
 }
@@ -77,6 +82,10 @@ function pageStateInPage() {
       return b ? cssPath(b) : null;
     })(),
   }));
+  // action buttons OUTSIDE forms (e.g. a detail-screen Delete button), with their text
+  const actionButtons = [...document.querySelectorAll("button")]
+    .filter((b) => !b.closest("form"))
+    .map((b) => ({ selector: cssPath(b), text: (b.textContent || "").trim().toLowerCase() }));
   const stableSelector = ["[data-testid]", "table tbody tr", ".detail-grid", "form", ".card", "main"].find((s) => document.querySelector(s)) || "body";
 
   function cssPath(el) {
@@ -86,7 +95,7 @@ function pageStateInPage() {
     return el.tagName.toLowerCase();
   }
 
-  return { route, normRoute, structuralSig, hrefs, hasRows, firstRowId, selects, forms, stableSelector };
+  return { route, normRoute, structuralSig, hrefs, hasRows, firstRowId, selects, forms, actionButtons, stableSelector };
 }
 
 // ---- crawl ----
@@ -190,6 +199,56 @@ async function main() {
       else skipped.push({ path: item.path, reason: "form submit did not surface a visible validation state" });
     }
 
+    // safe MUTATION probes (opt-in). These create/update/delete, so they are tagged
+    // mutates:true and run against a fresh, isolated target at capture/check time. Not
+    // live-verified here (that would pollute the shared exploration server).
+    if (args.allowMutations) {
+      for (const form of st.forms) {
+        if (!form.submit) continue;
+        const isEdit = /(:id|\/\d+|edit)/.test(st.normRoute);
+        const emailSet = new Set(form.emailInputs);
+        const fills = [];
+        for (const ti of form.textInputs) {
+          if (emailSet.has(ti)) continue;
+          fills.push({ action: "fill", selector: ti, value: isEdit ? "Mockingbird Updated" : "Mockingbird Probe" });
+        }
+        for (const ei of form.emailInputs) fills.push({ action: "fill", selector: ei, value: "probe@example.com" });
+        probes.push({
+          id: `${id}--${isEdit ? "update" : "create"}`,
+          name: `${screenName(st.normRoute)} — ${isEdit ? "update (PUT)" : "create (POST)"}`,
+          mutates: true,
+          _discovery: { via: id, kind: isEdit ? "update" : "create" },
+          steps: [
+            { action: "goto", path: concreteGotoPath(item.path) },
+            { action: "waitForSelector", selector: form.selector },
+            ...fills,
+            { action: "click", selector: form.submit },
+            { action: "waitForSelector", selector: form.selector, state: "detached" }, // success navigates away
+          ],
+        });
+      }
+      // DELETE only behind the explicit extra gate; destructive-keyword match required.
+      if (args.allowDelete) {
+        const del = st.actionButtons.find((b) => /\b(delete|remove|destroy)\b/.test(b.text));
+        if (del) {
+          probes.push({
+            id: `${id}--delete`,
+            name: `${screenName(st.normRoute)} — delete (DELETE)`,
+            mutates: true,
+            _discovery: { via: id, kind: "delete" },
+            steps: [
+              { action: "goto", path: concreteGotoPath(item.path) },
+              { action: "waitForSelector", selector: del.selector },
+              { action: "click", selector: del.selector },
+              // wait for the LIST to actually render (not the detail page's always-present
+              // <main>, which would let the snapshot race the post-delete navigation)
+              { action: "waitForSelector", selector: "table tbody tr, .empty" },
+            ],
+          });
+        }
+      }
+    }
+
     await page.close();
   }
 
@@ -226,7 +285,7 @@ async function tryProbe(context, base, steps) {
       else if (s.action === "click") await page.click(s.selector, { timeout: 4000 });
       else if (s.action === "fill") await page.fill(s.selector, s.value ?? "", { timeout: 4000 });
       else if (s.action === "select") await page.selectOption(s.selector, s.value, { timeout: 4000 });
-      else if (s.action === "waitForSelector") await page.waitForSelector(s.selector, { timeout: 4000 });
+      else if (s.action === "waitForSelector") await page.waitForSelector(s.selector, { timeout: 4000, state: s.state || "visible" });
     }
     return true;
   } catch {

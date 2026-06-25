@@ -1,22 +1,39 @@
 [
   {
     "method": "GET",
+    "url": "/api/contacts/1",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "id": 1,
+      "name": "Ada Lovelace",
+      "email": "ada@analytical.engine",
+      "company": "Analytical Engine Co",
+      "status": "Active",
+      "notes": "First programmer. Owes a demo.",
+      "createdAt": "2024-01-15T10:00:00.000Z",
+      "updatedAt": "2024-01-15T10:00:00.000Z"
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "/api/contacts/1",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "deleted": 1
+    }
+  },
+  {
+    "method": "GET",
     "url": "/api/contacts",
     "status": 200,
     "contentType": "application/json",
     "requestBody": null,
     "responseBody": {
       "contacts": [
-        {
-          "id": 1,
-          "name": "Ada Lovelace",
-          "email": "ada@analytical.engine",
-          "company": "Analytical Engine Co",
-          "status": "Active",
-          "notes": "First programmer. Owes a demo.",
-          "createdAt": "2024-01-15T10:00:00.000Z",
-          "updatedAt": "2024-01-15T10:00:00.000Z"
-        },
         {
           "id": 2,
           "name": "Alan Turing",
@@ -48,7 +65,7 @@
           "updatedAt": "2024-01-15T10:00:00.000Z"
         }
       ],
-      "total": 4
+      "total": 3
     }
   }
 ]

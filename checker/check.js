@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runProbe } from "../cloner/lib/recorder.js";
+import { runProbeIsolated, orderProbes } from "../cloner/lib/target.js";
 import { structuralDiff, visualDiff, behavioralDiff, styleTokenDiff } from "./lib/diff.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,7 @@ function parseArgs(argv) {
     else if (k === "--report") a.report = argv[++i];
     else if (k === "--visual-tolerance") a.visualTolerance = Number(argv[++i]);
     else if (k === "--structural-threshold") a.structuralThreshold = Number(argv[++i]);
+    else if (k === "--target-cmd") a.targetCmd = argv[++i];
   }
   return a;
 }
@@ -72,9 +74,12 @@ async function main() {
   const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
   const probeReports = [];
   try {
-    for (const probe of suite.probes) {
-      // 1. capture the clone for this probe
-      const cap = await runProbe(context, baseURL, probe, args.out);
+    for (const probe of orderProbes(suite.probes)) {
+      // 1. capture the clone for this probe (mutating probes get a fresh, isolated target)
+      const cap =
+        probe.mutates && args.targetCmd
+          ? await runProbeIsolated(context, args.targetCmd, probe, args.out)
+          : await runProbe(context, baseURL, probe, args.out);
       const cloneDir = path.join(args.out, probe.id);
       const goldenDir = path.join(args.golden, probe.id);
 

@@ -141,16 +141,94 @@
         "PUT /api/contacts/1 -> 422"
       ],
       "screenshot": "reference/screen-contact-id-edit--validation.png"
+    },
+    {
+      "id": "screen-new--create",
+      "name": "Screen /new — create (POST)",
+      "route": "/contact/5",
+      "interactions": [
+        {
+          "trigger": "fill #f-name"
+        },
+        {
+          "trigger": "fill #f-company"
+        },
+        {
+          "trigger": "fill #f-notes"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "click button.btn.btn-primary"
+        }
+      ],
+      "apiCalls": [
+        "POST /api/contacts -> 201",
+        "GET /api/contacts/5 -> 200"
+      ],
+      "screenshot": "reference/screen-new--create.png"
+    },
+    {
+      "id": "screen-contact-id--delete",
+      "name": "Screen /contact/:id — delete (DELETE)",
+      "route": "/",
+      "interactions": [
+        {
+          "trigger": "click #delete-btn"
+        }
+      ],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200",
+        "DELETE /api/contacts/1 -> 200",
+        "GET /api/contacts -> 200"
+      ],
+      "screenshot": "reference/screen-contact-id--delete.png"
+    },
+    {
+      "id": "screen-contact-id-edit--update",
+      "name": "Screen /contact/:id/edit — update (PUT)",
+      "route": "/contact/1",
+      "interactions": [
+        {
+          "trigger": "fill #f-name"
+        },
+        {
+          "trigger": "fill #f-company"
+        },
+        {
+          "trigger": "fill #f-notes"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "click button.btn.btn-primary"
+        }
+      ],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200",
+        "PUT /api/contacts/1 -> 200",
+        "GET /api/contacts/1 -> 200"
+      ],
+      "screenshot": "reference/screen-contact-id-edit--update.png"
     }
   ],
   "dataModel": [
     {
       "name": "Contact",
       "sources": [
+        "DELETE /api/contacts/:id",
         "GET /api/contacts/:id",
-        "GET /api/contacts (list)"
+        "PUT /api/contacts/:id",
+        "GET /api/contacts (list)",
+        "POST /api/contacts"
       ],
       "fields": [
+        {
+          "name": "deleted",
+          "type": "number"
+        },
         {
           "name": "id",
           "type": "number"
@@ -188,6 +266,15 @@
   ],
   "apiContract": [
     {
+      "method": "DELETE",
+      "path": "/api/contacts/:id",
+      "query": [],
+      "request": null,
+      "responses": {
+        "200": "{ deleted: number }"
+      }
+    },
+    {
       "method": "GET",
       "path": "/api/contacts/:id",
       "query": [],
@@ -200,8 +287,9 @@
       "method": "PUT",
       "path": "/api/contacts/:id",
       "query": [],
-      "request": "{ name: string, email: string, company: string, status: string, notes: string }",
+      "request": "{ name: string, email: string | string<email>, company: string, status: string, notes: string }",
       "responses": {
+        "200": "{ id: number, name: string, email: string<email>, company: string, status: string, notes: string, createdAt: string<iso-datetime>, updatedAt: string<iso-datetime> }",
         "422": "{ errors: { name: string, email: string } }"
       }
     },
@@ -220,8 +308,9 @@
       "method": "POST",
       "path": "/api/contacts",
       "query": [],
-      "request": "{ name: string, email: string, company: string, status: string, notes: string }",
+      "request": "{ name: string, email: string | string<email>, company: string, status: string, notes: string }",
       "responses": {
+        "201": "{ id: number, name: string, email: string<email>, company: string, status: string, notes: string, createdAt: string<iso-datetime>, updatedAt: string<iso-datetime> }",
         "422": "{ errors: { name: string, email: string } }"
       }
     }
@@ -230,47 +319,43 @@
     "colors": [
       {
         "value": "rgb(27, 34, 48)",
-        "count": 428
+        "count": 537
       },
       {
         "value": "rgb(255, 255, 255)",
-        "count": 96
-      },
-      {
-        "value": "rgb(227, 230, 234)",
-        "count": 57
+        "count": 124
       },
       {
         "value": "rgb(91, 102, 117)",
-        "count": 48
+        "count": 92
+      },
+      {
+        "value": "rgb(227, 230, 234)",
+        "count": 66
       },
       {
         "value": "rgb(214, 51, 108)",
-        "count": 37
+        "count": 39
       },
       {
         "value": "rgb(59, 91, 219)",
-        "count": 17
+        "count": 24
       },
       {
         "value": "rgb(246, 247, 249)",
-        "count": 9
+        "count": 12
       },
       {
         "value": "rgb(47, 158, 68)",
-        "count": 3
+        "count": 5
       },
       {
         "value": "rgb(240, 140, 0)",
-        "count": 2
+        "count": 4
       },
       {
         "value": "rgb(134, 142, 150)",
-        "count": 1
-      },
-      {
-        "value": "rgb(47, 73, 176)",
-        "count": 1
+        "count": 2
       }
     ],
     "typography": {
@@ -320,6 +405,7 @@
   },
   "coverage": {
     "endpointsObserved": [
+      "DELETE /api/contacts/:id",
       "GET /api/contacts/:id",
       "PUT /api/contacts/:id",
       "GET /api/contacts",
@@ -328,25 +414,9 @@
     "collections": [
       "/api/contacts"
     ],
-    "crudGaps": [
-      {
-        "collection": "/api/contacts",
-        "observed": [
-          "GET-list",
-          "GET-one",
-          "POST",
-          "PUT"
-        ],
-        "missing": [
-          "DELETE"
-        ],
-        "suggestedProbes": [
-          "DELETE /api/contacts/:id"
-        ]
-      }
-    ],
+    "crudGaps": [],
     "screensProbed": {
-      "count": 9,
+      "count": 12,
       "routes": [
         "/",
         "/?status=Lead",
@@ -356,12 +426,14 @@
         "/contact/1",
         "/contact/1/edit",
         "/contact/1/edit",
-        "/contact/1/edit"
+        "/contact/1/edit",
+        "/contact/5",
+        "/",
+        "/contact/1"
       ]
     }
   },
   "gaps": [
-    "/api/contacts: DELETE not observed by any probe (suggest: DELETE /api/contacts/:id).",
     "Server-side business rules only partially observed: only inputs the probes actually sent were tested."
   ]
 }

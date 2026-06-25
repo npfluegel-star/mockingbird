@@ -1,0 +1,59 @@
+[
+  {
+    "method": "GET",
+    "url": "/api/contacts/1",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "id": 1,
+      "name": "Ada Lovelace",
+      "email": "ada@analytical.engine",
+      "company": "Analytical Engine Co",
+      "status": "Active",
+      "notes": "First programmer. Owes a demo.",
+      "createdAt": "2024-01-15T10:00:00.000Z",
+      "updatedAt": "2024-01-15T10:00:00.000Z"
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/contacts/1",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": {
+      "name": "Mockingbird Updated",
+      "email": "probe@example.com",
+      "company": "Mockingbird Updated",
+      "status": "Active",
+      "notes": "Mockingbird Updated"
+    },
+    "responseBody": {
+      "id": 1,
+      "name": "Mockingbird Updated",
+      "email": "probe@example.com",
+      "company": "Mockingbird Updated",
+      "status": "Active",
+      "notes": "Mockingbird Updated",
+      "createdAt": "2024-01-15T10:00:00.000Z",
+      "updatedAt": "2026-06-25T18:22:56.601Z"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/api/contacts/1",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "id": 1,
+      "name": "Mockingbird Updated",
+      "email": "probe@example.com",
+      "company": "Mockingbird Updated",
+      "status": "Active",
+      "notes": "Mockingbird Updated",
+      "createdAt": "2024-01-15T10:00:00.000Z",
+      "updatedAt": "2026-06-25T18:22:56.601Z"
+    }
+  }
+]

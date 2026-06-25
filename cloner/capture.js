@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runProbe } from "./lib/recorder.js";
+import { runProbeIsolated, orderProbes } from "./lib/target.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,8 +24,9 @@ function parseArgs(argv) {
     else if (a === "--out") args.out = argv[++i];
     else if (a === "--label") args.label = argv[++i];
     else if (a === "--throttle") args.throttle = Number(argv[++i]) || 0;
+    else if (a === "--target-cmd") args.targetCmd = argv[++i];
     else if (a === "--help" || a === "-h") {
-      console.log("usage: capture.js --plan <file> [--base <url>] [--out <dir>] [--label <name>] [--throttle <ms>]");
+      console.log("usage: capture.js --plan <file> [--base <url>] [--out <dir>] [--label <name>] [--throttle <ms>] [--target-cmd <cmd>]");
       process.exit(0);
     }
   }
@@ -48,11 +50,15 @@ async function main() {
   const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
   const results = [];
   try {
-    for (const probe of plan.probes) {
-      process.stdout.write(`  • ${probe.id} … `);
-      const r = await runProbe(context, baseURL, probe, runDir, { throttleMs: args.throttle });
+    // read-only probes first (shared server), then mutating ones (isolated)
+    for (const probe of orderProbes(plan.probes)) {
+      const isolated = probe.mutates && args.targetCmd;
+      process.stdout.write(`  • ${probe.id}${probe.mutates ? " [mutates]" : ""} … `);
+      const r = isolated
+        ? await runProbeIsolated(context, args.targetCmd, probe, runDir, { throttleMs: args.throttle })
+        : await runProbe(context, baseURL, probe, runDir, { throttleMs: args.throttle });
       results.push(r);
-      console.log(r.ok ? `ok (${r.requests} req)` : `FAIL: ${r.error}`);
+      console.log(r.ok ? `ok (${r.requests} req)${isolated ? " [fresh target]" : ""}` : `FAIL: ${r.error}`);
     }
   } finally {
     await context.close();

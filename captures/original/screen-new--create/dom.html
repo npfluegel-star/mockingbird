@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacts</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="#/">Contacts</a></h1>
+    <a class="btn btn-primary" href="#/new" data-testid="new-contact">+ New contact</a>
+  </header>
+  <main class="container" id="app">
+    <div class="page-head">
+      <h2>Mockingbird Probe</h2>
+      <a class="btn btn-secondary" href="#/">← Back</a>
+    </div>
+    <div class="card">
+      <dl class="detail-grid">
+        <dt>Status</dt><dd><span class="badge badge-Lead">Lead</span></dd>
+        <dt>Email</dt><dd>probe@example.com</dd>
+        <dt>Company</dt><dd>Mockingbird Probe</dd>
+        <dt>Notes</dt><dd>Mockingbird Probe</dd>
+        <dt>Updated</dt><dd class="cell-muted">2026-06-25T18:22:55.027Z</dd>
+      </dl>
+      <div class="detail-actions">
+        <a class="btn btn-primary" href="#/contact/5/edit">Edit</a>
+        <button class="btn btn-danger" id="delete-btn">Delete</button>
+      </div>
+    </div></main>
+  <script src="/app.js"></script>
+
+
+</body></html>

@@ -1,6 +1,7 @@
 {
   "id": "screen-new--validation",
   "name": "Screen /new — validation errors",
+  "mutates": false,
   "steps": [
     {
       "action": "goto",
@@ -45,5 +46,5 @@
     }
   ],
   "finalUrl": "http://localhost:4173/#/new",
-  "capturedAt": "2026-06-25T17:30:47.488Z"
+  "capturedAt": "2026-06-25T18:22:51.885Z"
 }

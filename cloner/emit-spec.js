@@ -107,7 +107,7 @@ async function main() {
     target: index.target,
     golden: path.relative(args.out, args.capture),
     baseURLPlaceholder: "<clone base url>",
-    probes: probes.map((p) => ({ id: p.meta.id, name: p.meta.name, steps: p.meta.steps })),
+    probes: probes.map((p) => ({ id: p.meta.id, name: p.meta.name, mutates: p.meta.mutates || false, steps: p.meta.steps })),
   };
 
   // ---- write outputs ----
