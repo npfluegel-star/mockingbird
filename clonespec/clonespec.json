@@ -318,9 +318,50 @@
       "rgba(20, 30, 50, 0.06) 0px 1px 2px 0px, rgba(20, 30, 50, 0.05) 0px 4px 12px 0px"
     ]
   },
+  "coverage": {
+    "endpointsObserved": [
+      "GET /api/contacts/:id",
+      "PUT /api/contacts/:id",
+      "GET /api/contacts",
+      "POST /api/contacts"
+    ],
+    "collections": [
+      "/api/contacts"
+    ],
+    "crudGaps": [
+      {
+        "collection": "/api/contacts",
+        "observed": [
+          "GET-list",
+          "GET-one",
+          "POST",
+          "PUT"
+        ],
+        "missing": [
+          "DELETE"
+        ],
+        "suggestedProbes": [
+          "DELETE /api/contacts/:id"
+        ]
+      }
+    ],
+    "screensProbed": {
+      "count": 9,
+      "routes": [
+        "/",
+        "/?status=Lead",
+        "/new",
+        "/new",
+        "/new",
+        "/contact/1",
+        "/contact/1/edit",
+        "/contact/1/edit",
+        "/contact/1/edit"
+      ]
+    }
+  },
   "gaps": [
-    "Update (PUT /api/contacts/:id) success response not captured — only error paths observed.",
-    "DELETE /api/contacts/:id not exercised by any probe.",
+    "/api/contacts: DELETE not observed by any probe (suggest: DELETE /api/contacts/:id).",
     "Server-side business rules only partially observed: only inputs the probes actually sent were tested."
   ]
 }

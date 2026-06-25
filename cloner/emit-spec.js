@@ -77,7 +77,10 @@ async function main() {
     componentTree: pruneTree(p.tree),
   }));
 
-  const gaps = deriveGaps(apiContract);
+  const coverage = buildCoverage(apiContract, screens);
+  const gaps = coverage.crudGaps
+    .flatMap((g) => g.missing.map((v, i) => `${g.collection}: ${v} not observed by any probe (suggest: ${g.suggestedProbes[i]}).`))
+    .concat("Server-side business rules only partially observed: only inputs the probes actually sent were tested.");
 
   const cloneSpec = {
     version: "0.1",
@@ -94,6 +97,7 @@ async function main() {
       responses: Object.fromEntries(Object.entries(ep.responses).map(([k, v]) => [k, renderType(v)])),
     })),
     designTokens,
+    coverage,
     gaps,
   };
 
@@ -125,21 +129,49 @@ async function main() {
   console.log(`  endpoints:    ${apiContract.length}`);
   console.log(`  style rules:  ${stylesheet.length}`);
   console.log(`  colors:       ${designTokens.colors.length}`);
+  console.log(`  coverage:     ${coverage.collections.length} collection(s), ${coverage.crudGaps.reduce((n, g) => n + g.missing.length, 0)} CRUD gap(s)`);
   console.log(`  gaps:         ${gaps.length}`);
 }
 
-function deriveGaps(apiContract) {
-  const gaps = [];
-  for (const ep of apiContract) {
-    if (ep.method === "PUT" && !ep.responses["200"]) gaps.push(`Update (${ep.method} ${ep.path}) success response not captured — only error paths observed.`);
-    if (ep.method === "DELETE" && Object.keys(ep.responses).length === 0) gaps.push(`Delete (${ep.path}) effect not captured.`);
+// Coverage accounting: turn "what was observed" into an explicit number with named
+// gaps. For each REST collection, report which standard CRUD verbs were exercised by a
+// probe and which were not, with a suggested probe for each gap — so coverage is a
+// measurable thing, not a footnote.
+const STANDARD_VERBS = ["GET-list", "GET-one", "POST", "PUT", "DELETE"];
+
+function suggestProbe(collection, verb) {
+  switch (verb) {
+    case "GET-list": return `GET ${collection}`;
+    case "GET-one": return `GET ${collection}/:id`;
+    case "POST": return `POST ${collection} (create)`;
+    case "PUT": return `PUT ${collection}/:id (update)`;
+    case "DELETE": return `DELETE ${collection}/:id`;
+    default: return `${verb} ${collection}`;
   }
-  // endpoints commonly present but possibly unseen
-  const seen = new Set(apiContract.map((e) => `${e.method} ${e.path}`));
-  if (!seen.has("DELETE /api/contacts/:id")) gaps.push("DELETE /api/contacts/:id not exercised by any probe.");
-  if (![...seen].some((k) => k.startsWith("PUT"))) gaps.push("No successful update (PUT) observed.");
-  gaps.push("Server-side business rules only partially observed: only inputs the probes actually sent were tested.");
-  return gaps;
+}
+
+function buildCoverage(apiContract, screens) {
+  const collections = new Map(); // collection -> Set(verb)
+  for (const ep of apiContract) {
+    const isItem = ep.path.endsWith("/:id");
+    const collection = isItem ? ep.path.slice(0, -"/:id".length) : ep.path;
+    if (!collections.has(collection)) collections.set(collection, new Set());
+    const verbs = collections.get(collection);
+    if (ep.method === "GET") verbs.add(isItem ? "GET-one" : "GET-list");
+    else verbs.add(ep.method); // POST / PUT / DELETE / PATCH
+  }
+  const crudGaps = [];
+  for (const [collection, verbs] of collections) {
+    const missing = STANDARD_VERBS.filter((v) => !verbs.has(v));
+    if (missing.length)
+      crudGaps.push({ collection, observed: [...verbs].sort(), missing, suggestedProbes: missing.map((v) => suggestProbe(collection, v)) });
+  }
+  return {
+    endpointsObserved: apiContract.map((ep) => `${ep.method} ${ep.path}`),
+    collections: [...collections.keys()],
+    crudGaps,
+    screensProbed: { count: screens.length, routes: screens.map((s) => s.route) },
+  };
 }
 
 function buildBrief(spec, stylesheet) {

@@ -1,11 +1,60 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-25T17:57:36.798Z",
+  "checkedAt": "2026-06-25T17:59:28.125Z",
   "summary": {
     "total": 9,
     "passed": 9,
     "failed": 0
+  },
+  "coverage": {
+    "spec": {
+      "endpointsObserved": [
+        "GET /api/contacts/:id",
+        "PUT /api/contacts/:id",
+        "GET /api/contacts",
+        "POST /api/contacts"
+      ],
+      "collections": [
+        "/api/contacts"
+      ],
+      "crudGaps": [
+        {
+          "collection": "/api/contacts",
+          "observed": [
+            "GET-list",
+            "GET-one",
+            "POST",
+            "PUT"
+          ],
+          "missing": [
+            "DELETE"
+          ],
+          "suggestedProbes": [
+            "DELETE /api/contacts/:id"
+          ]
+        }
+      ],
+      "screensProbed": {
+        "count": 9,
+        "routes": [
+          "/",
+          "/?status=Lead",
+          "/new",
+          "/new",
+          "/new",
+          "/contact/1",
+          "/contact/1/edit",
+          "/contact/1/edit",
+          "/contact/1/edit"
+        ]
+      }
+    },
+    "probes": {
+      "total": 9,
+      "ranAndGraded": 9,
+      "failedToRun": []
+    }
   },
   "probes": [
     {

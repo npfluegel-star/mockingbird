@@ -129,11 +129,26 @@ async function main() {
       return fixTaskFor(probe, r.layers || []);
     });
 
+  // coverage accounting: echo the spec's CRUD/endpoint analysis (sibling of the suite)
+  // and report which probes could not even run against the clone (uncovered behavior).
+  let specCoverage = null;
+  try {
+    const specPath = path.join(path.dirname(args.suite), "clonespec.json");
+    specCoverage = JSON.parse(await fs.readFile(specPath, "utf8")).coverage || null;
+  } catch {
+    /* spec not alongside suite — coverage omitted */
+  }
+  const failedToRun = probeReports.filter((r) => r.error).map((r) => r.id);
+
   const report = {
     target: suite.target,
     cloneBase: baseURL,
     checkedAt: new Date().toISOString(),
     summary: { total: probeReports.length, passed, failed: probeReports.length - passed },
+    coverage: {
+      spec: specCoverage,
+      probes: { total: probeReports.length, ranAndGraded: probeReports.length - failedToRun.length, failedToRun },
+    },
     probes: probeReports,
     fixTasks,
   };

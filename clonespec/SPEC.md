@@ -94,6 +94,5 @@ Source: GET /api/contacts/:id; GET /api/contacts (list)
 The full recovered selector->style stylesheet is in `stylesheet.json` (35 rules). Use it to reproduce pixel-faithful CSS.
 
 ## Known gaps (not observed — implement sensibly, do not block)
-- Update (PUT /api/contacts/:id) success response not captured — only error paths observed.
-- DELETE /api/contacts/:id not exercised by any probe.
+- /api/contacts: DELETE not observed by any probe (suggest: DELETE /api/contacts/:id).
 - Server-side business rules only partially observed: only inputs the probes actually sent were tested.
