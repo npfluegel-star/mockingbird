@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runProbe } from "../cloner/lib/recorder.js";
-import { structuralDiff, visualDiff, behavioralDiff } from "./lib/diff.js";
+import { structuralDiff, visualDiff, behavioralDiff, styleTokenDiff } from "./lib/diff.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -50,6 +50,8 @@ function fixTaskFor(probe, layers) {
     if (l.pass) continue;
     if (l.layer === "structural")
       notes.push(`Structure off (Dice ${l.score} < ${l.threshold}). Missing/short elements: ${(l.missing || []).map((m) => `${m.sig}(want ${m.golden}, have ${m.clone})`).join(", ") || "—"}.`);
+    if (l.layer === "style-token")
+      notes.push(`Styling off: ${(l.mismatches || []).map((m) => `${m.selector} ${m.prop} want ${m.golden} got ${m.clone}`).join("; ")}.`);
     if (l.layer === "visual")
       notes.push(`Visual off (${Math.round(l.mismatchRatio * 100)}% pixels differ, tol ${l.tolerance * 100}%).${l.sizeMismatch ? ` Size mismatch golden=${l.sizeMismatch.golden} clone=${l.sizeMismatch.clone}.` : ""}`);
     if (l.layer === "behavioral")
@@ -90,16 +92,17 @@ async function main() {
         readJson(path.join(cloneDir, "network.json")),
       ]);
       const structural = structuralDiff(goldenTree, cloneTree, args.structuralThreshold);
+      const styleToken = styleTokenDiff(goldenTree, cloneTree);
       const visual = visualDiff(path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), args.visualTolerance);
       delete visual._diffPng; // keep report JSON-clean
       const behavioral = behavioralDiff(goldenNet, cloneNet);
 
-      const layers = [structural, visual, behavioral];
+      const layers = [structural, styleToken, visual, behavioral];
       const pass = layers.every((l) => l.pass);
       probeReports.push({ id: probe.id, name: probe.name, pass, layers });
       const mark = pass ? "✓" : "✗";
       console.log(
-        `  ${mark} ${probe.id.padEnd(22)} struct ${structural.score} | visual ${visual.score} | behav ${behavioral.score}`
+        `  ${mark} ${probe.id.padEnd(22)} struct ${structural.score} | style ${styleToken.score} | visual ${visual.score} | behav ${behavioral.score}`
       );
     }
   } finally {

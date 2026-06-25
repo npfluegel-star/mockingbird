@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-25T17:34:30.724Z",
+  "checkedAt": "2026-06-25T17:57:36.798Z",
   "summary": {
     "total": 9,
     "passed": 9,
@@ -20,6 +20,14 @@
           "threshold": 0.9,
           "missing": [],
           "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 456,
+          "mismatches": [],
+          "missingSelectors": []
         },
         {
           "layer": "visual",
@@ -51,6 +59,14 @@
           "extra": []
         },
         {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 419,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
           "layer": "visual",
           "pass": true,
           "score": 0.998,
@@ -78,6 +94,14 @@
           "threshold": 0.9,
           "missing": [],
           "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 331,
+          "mismatches": [],
+          "missingSelectors": []
         },
         {
           "layer": "visual",
@@ -109,6 +133,14 @@
           "extra": []
         },
         {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 331,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
           "layer": "visual",
           "pass": true,
           "score": 0.997,
@@ -136,6 +168,14 @@
           "threshold": 0.9,
           "missing": [],
           "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 330,
+          "mismatches": [],
+          "missingSelectors": []
         },
         {
           "layer": "visual",
@@ -167,6 +207,14 @@
           "extra": []
         },
         {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 333,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
           "layer": "visual",
           "pass": true,
           "score": 1,
@@ -194,6 +242,14 @@
           "threshold": 0.9,
           "missing": [],
           "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 331,
+          "mismatches": [],
+          "missingSelectors": []
         },
         {
           "layer": "visual",
@@ -225,6 +281,14 @@
           "extra": []
         },
         {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 331,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
           "layer": "visual",
           "pass": true,
           "score": 0.997,
@@ -252,6 +316,14 @@
           "threshold": 0.9,
           "missing": [],
           "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 331,
+          "mismatches": [],
+          "missingSelectors": []
         },
         {
           "layer": "visual",

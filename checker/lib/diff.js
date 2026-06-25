@@ -85,6 +85,114 @@ export function visualDiff(goldenPath, clonePath, tolerance = 0.02) {
   };
 }
 
+// ---- style-token: per-selector resolved computed-style diff (precise, AA-immune) ----
+//
+// Where the pixel layer is blunt (a small-element color change stays under a global
+// threshold), this compares resolved style VALUES per selector. Reuses the same
+// stylesheet recovery the spec emitter uses, so golden and clone are compared apples-to-
+// apples on the values that actually drive appearance.
+
+const EXACT_PROPS = [
+  "color",
+  "backgroundColor",
+  "borderTopColor",
+  "borderBottomColor",
+  "borderRadius",
+  "boxShadow",
+  "fontWeight",
+  "fontFamily",
+  "textAlign",
+  "textTransform",
+  "textDecorationLine",
+];
+const TOLERANCE_PROPS = ["fontSize", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "gap"];
+
+function parseLenPx(v) {
+  const m = /^(-?[\d.]+)px$/.exec(String(v));
+  return m ? parseFloat(m[1]) : NaN;
+}
+function valEq(want, got, tol) {
+  if (want === got) return true;
+  if (tol > 0) {
+    const a = parseLenPx(want);
+    const b = parseLenPx(got);
+    if (!Number.isNaN(a) && !Number.isNaN(b)) return Math.abs(a - b) <= tol;
+  }
+  return false;
+}
+
+// Form controls inherit browser UA-default styling for these properties (the app never
+// authored them); they vary by platform/UA and aren't a faithful-clone signal. The
+// pixel layer still covers gross font/layout differences. Exclude them for form tags so
+// the style-token layer grades authored design tokens, not UA noise.
+const FORM_TAGS = new Set(["input", "select", "option", "textarea", "button"]);
+const UA_NOISE_PROPS = new Set(["fontFamily", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]);
+
+// selector -> prop -> Set(distinct resolved values seen across the tree)
+function collectValueSets(tree) {
+  const map = new Map();
+  (function walk(node) {
+    const sel = node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : node.tag;
+    let pm = map.get(sel);
+    if (!pm) {
+      pm = new Map();
+      map.set(sel, pm);
+    }
+    const s = node.styles || {};
+    const isForm = FORM_TAGS.has(node.tag);
+    for (const p of [...EXACT_PROPS, ...TOLERANCE_PROPS]) {
+      if (s[p] === undefined) continue;
+      if (isForm && UA_NOISE_PROPS.has(p)) continue; // UA-default-dominated; not authored
+      let set = pm.get(p);
+      if (!set) {
+        set = new Set();
+        pm.set(p, set);
+      }
+      set.add(s[p]);
+    }
+    for (const c of node.children || []) walk(c);
+  })(tree);
+  return map;
+}
+
+export function styleTokenDiff(goldenTree, cloneTree, opts = {}) {
+  const tol = opts.lengthTolerancePx ?? 1;
+  const golden = collectValueSets(goldenTree);
+  const clone = collectValueSets(cloneTree);
+
+  const mismatches = [];
+  const missingSelectors = [];
+  let compared = 0;
+
+  for (const [sel, gprops] of golden) {
+    const cprops = clone.get(sel);
+    if (!cprops) {
+      missingSelectors.push(sel); // presence is the structural layer's job
+      continue;
+    }
+    for (const [p, gset] of gprops) {
+      // only assert properties that are STABLE (single-valued) in the golden for this
+      // selector — skips context-dependent fallbacks (e.g. :last-child border removal)
+      if (gset.size !== 1) continue;
+      const want = [...gset][0];
+      const cset = cprops.get(p);
+      if (!cset || cset.size === 0) continue; // clone never styles this prop here
+      compared++;
+      const isLen = TOLERANCE_PROPS.includes(p);
+      const ok = [...cset].every((v) => valEq(want, v, isLen ? tol : 0));
+      if (!ok) mismatches.push({ selector: sel, prop: p, golden: want, clone: [...cset].join(" | ") });
+    }
+  }
+  return {
+    layer: "style-token",
+    pass: mismatches.length === 0,
+    score: round(compared ? 1 - mismatches.length / compared : 1),
+    comparedProps: compared,
+    mismatches: mismatches.slice(0, 15),
+    missingSelectors: missingSelectors.slice(0, 10),
+  };
+}
+
 // ---- behavioral / data: same calls, same status, compatible response shapes ----
 
 function shapeOf(entries) {
