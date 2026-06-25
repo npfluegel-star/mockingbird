@@ -1,0 +1,187 @@
+{
+  "target": "fixture-contacts",
+  "cloneBase": "http://localhost:5173",
+  "checkedAt": "2026-06-25T17:16:15.653Z",
+  "summary": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0
+  },
+  "probes": [
+    {
+      "id": "list-default",
+      "name": "Contacts list (default)",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.995,
+          "mismatchRatio": 0.005,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "list-filter-active",
+      "name": "Contacts list filtered to Active",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.997,
+          "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "detail-1",
+      "name": "Contact detail (id 1)",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 1,
+          "mismatchRatio": 0,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "form-new",
+      "name": "New contact form",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.997,
+          "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "form-edit-1",
+      "name": "Edit contact form (id 1)",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.997,
+          "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "form-validation-error",
+      "name": "Form shows validation errors on bad input",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.997,
+          "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "fixTasks": []
+}
