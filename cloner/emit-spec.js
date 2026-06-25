@@ -63,7 +63,12 @@ async function main() {
 
   // ---- assemble the spec ----
   const apiContract = buildApiContract(allNetwork);
-  const dataModel = buildDataModel(apiContract);
+  const apiEntities = buildDataModel(apiContract);
+  // when there's no API to recover entities from (static HTML), infer them from repeated
+  // component structure in the DOM instead
+  const domEntities = inferEntitiesFromDom(trees);
+  const dataModel = apiEntities.length ? apiEntities : domEntities;
+  const entitySource = apiEntities.length ? "api" : domEntities.length ? "dom" : "none";
   const stylesheet = recoverStylesheet(trees);
   const designTokens = recoverDesignTokens(trees);
 
@@ -96,6 +101,7 @@ async function main() {
       request: ep.requestShape ? renderType(ep.requestShape) : null,
       responses: Object.fromEntries(Object.entries(ep.responses).map(([k, v]) => [k, renderType(v)])),
     })),
+    entitySource,
     designTokens,
     coverage,
     gaps,
@@ -125,7 +131,7 @@ async function main() {
 
   console.log(`CloneSpec emitted -> ${args.out}`);
   console.log(`  screens:      ${cloneSpec.screens.length}`);
-  console.log(`  entities:     ${dataModel.map((e) => e.name).join(", ")}`);
+  console.log(`  entities:     ${dataModel.map((e) => e.name).join(", ") || "(none)"} [source: ${entitySource}]`);
   console.log(`  endpoints:    ${apiContract.length}`);
   console.log(`  style rules:  ${stylesheet.length}`);
   console.log(`  colors:       ${designTokens.colors.length}`);
@@ -172,6 +178,75 @@ function buildCoverage(apiContract, screens) {
     crudGaps,
     screensProbed: { count: screens.length, routes: screens.map((s) => s.route) },
   };
+}
+
+// ---- DOM-derived entity inference ----
+// When no API exists, recover an entity from repeated component structure: a selector
+// that appears many times with a semantic class and children is a "component"; its inner
+// elements become fields. Stores field name + inferred TYPE only (no verbatim content).
+const GENERIC_CLASS = /^(col|row|container|container-fluid|wrapper|inner|content|clearfix|active|item|page|page_inner|alert|btn|nav|navbar|hidden|pull|text|thumbnail|image_container|product_price|h\d)$|^(col|row)-/;
+
+function selOf(node) {
+  return node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : node.tag;
+}
+function isSemantic(node) {
+  return !!(node.classes && node.classes.length && node.classes.some((c) => !GENERIC_CLASS.test(c)));
+}
+function fieldFor(n) {
+  const cls = (n.classes || []).join(" ").toLowerCase();
+  if (/price/.test(cls)) return { name: "price", type: "text<price>" };
+  if (/(star|rating)/.test(cls)) return { name: "rating", type: "enum" };
+  if (/(stock|avail)/.test(cls)) return { name: "availability", type: "text" };
+  if (n.tag === "img") return { name: "image", type: "image" };
+  if (/(title|name|heading)/.test(cls)) return { name: "title", type: "text" };
+  if ((n.tag === "h1" || n.tag === "h2" || n.tag === "h3") && n.text) return { name: "title", type: "text" };
+  if (n.tag === "a" && n.text) return { name: "title", type: "text" };
+  return null;
+}
+function extractFields(item) {
+  const fields = [];
+  const seen = new Set();
+  (function walk(n) {
+    const f = fieldFor(n);
+    if (f && !seen.has(f.name)) {
+      seen.add(f.name);
+      fields.push(f);
+    }
+    for (const c of n.children || []) walk(c);
+  })(item);
+  return fields.slice(0, 8);
+}
+function entityName(node) {
+  const c = (node.classes || []).find((x) => !GENERIC_CLASS.test(x)) || node.tag;
+  const base = c.replace(/[-_](pod|item|card|cell|entry|box|tile|wrapper)$/i, "").replace(/[-_].*$/, "");
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+function inferEntitiesFromDom(trees) {
+  const bySelector = new Map();
+  for (const tree of trees)
+    (function walk(n) {
+      const s = selOf(n);
+      if (!bySelector.has(s)) bySelector.set(s, []);
+      bySelector.get(s).push(n);
+      for (const c of n.children || []) walk(c);
+    })(tree);
+
+  const candidates = [];
+  for (const [sel, nodes] of bySelector) {
+    if (nodes.length < 3) continue;
+    const rep = nodes[0];
+    if (!isSemantic(rep) || !(rep.children && rep.children.length)) continue;
+    candidates.push({ sel, count: nodes.length, rep });
+  }
+  candidates.sort((a, b) => b.count - a.count);
+
+  const entities = [];
+  for (const cand of candidates.slice(0, 2)) {
+    const fields = extractFields(cand.rep);
+    if (fields.length < 2) continue;
+    entities.push({ name: entityName(cand.rep), sources: [`DOM: ${cand.count}× ${cand.sel}`], fields });
+  }
+  return entities;
 }
 
 function buildBrief(spec, stylesheet) {

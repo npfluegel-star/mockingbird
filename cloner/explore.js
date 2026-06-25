@@ -39,12 +39,9 @@ function parseArgs(argv) {
 
 // A state's identity: route with ids collapsed + a hash of the DOM tag/class skeleton.
 function pageStateInPage() {
+  // route identity: the hash for SPA hash routing, else the pathname for history routing
   const hash = location.hash || "";
   const route = (hash ? hash.replace(/^#/, "") : location.pathname) || "/";
-  const normRoute = route
-    .split("/")
-    .map((s) => (/^\d+$/.test(s) ? ":id" : s))
-    .join("/") || "/";
   // structural skeleton
   const parts = [];
   const SKIP = new Set(["SCRIPT", "STYLE", "LINK", "META", "HEAD"]);
@@ -59,10 +56,19 @@ function pageStateInPage() {
   for (let i = 0; i < skeleton.length; i++) h = ((h << 5) + h + skeleton.charCodeAt(i)) | 0;
   const structuralSig = (h >>> 0).toString(36);
 
-  // discovery on this page
-  const hrefs = [...document.querySelectorAll("a[href]")]
-    .map((a) => a.getAttribute("href"))
-    .filter((h) => h && h.startsWith("#"));
+  // discovery: all SAME-ORIGIN links (hash SPA routes AND history/path routes).
+  // `nav` is the concrete thing to navigate to; `routeKey` is its route identity.
+  const links = [...document.querySelectorAll("a[href]")]
+    .map((a) => {
+      try {
+        const u = new URL(a.getAttribute("href"), location.href);
+        if (u.origin !== location.origin) return null;
+        return { nav: u.pathname + u.search + u.hash, routeKey: u.hash ? u.hash.replace(/^#/, "") : u.pathname };
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
   const hasRows = !!document.querySelector("tbody tr");
   const firstRowId = (() => {
     const tr = document.querySelector("tbody tr[data-id]");
@@ -95,7 +101,7 @@ function pageStateInPage() {
     return el.tagName.toLowerCase();
   }
 
-  return { route, normRoute, structuralSig, hrefs, hasRows, firstRowId, selects, forms, actionButtons, stableSelector };
+  return { route, structuralSig, links, hasRows, firstRowId, selects, forms, actionButtons, stableSelector };
 }
 
 // ---- crawl ----
@@ -115,11 +121,11 @@ async function main() {
     ...(args.auth ? { storageState: args.auth } : {}),
   });
 
-  const seen = new Set(); // normalized route signatures
+  const seen = new Set(); // route TEMPLATE keys already captured
   const probes = [];
   const transitions = [];
   const skipped = [];
-  const queue = [{ path: "/", from: "seed" }];
+  const queue = [{ path: "/", key: "/", from: "seed" }];
 
   while (queue.length && probes.length < args.maxStates) {
     const item = queue.shift();
@@ -137,32 +143,34 @@ async function main() {
     } finally {
       // page closed after we extract state below (kept open until evaluate done)
     }
-    if (seen.has(st.normRoute)) {
+    // dedup by route TEMPLATE so instance pages (1000 book details, page-2..N) collapse
+    const tkey = templateKey(st.route);
+    if (seen.has(tkey)) {
       await page.close();
       continue;
     }
-    seen.add(st.normRoute);
+    seen.add(tkey);
 
     // emit a navigation probe for this distinct screen
-    const id = routeId(st.normRoute);
+    const id = routeId(tkey);
     probes.push({
       id,
-      name: screenName(st.normRoute),
+      name: screenName(tkey),
       _discovery: { via: item.from },
-      steps: [{ action: "goto", path: concreteGotoPath(item.path) }, { action: "waitForSelector", selector: st.stableSelector }],
+      steps: [{ action: "goto", path: item.path }, { action: "waitForSelector", selector: st.stableSelector }],
     });
     if (item.from !== "seed") transitions.push({ from: item.from, to: id });
 
-    // discover outgoing hash routes
-    for (const href of st.hrefs) {
-      const norm = normalizeHash(href);
-      if (!seen.has(norm) && !queued(queue, href)) queue.push({ path: href, from: id });
+    // discover outgoing routes (hash SPA routes and history/path routes alike)
+    for (const link of st.links) {
+      const lk = templateKey(link.routeKey);
+      if (!seen.has(lk) && !queuedKey(queue, lk)) queue.push({ path: link.nav, key: lk, from: id });
     }
-    // list -> detail: discover the row-click route template
+    // list -> detail: discover the row-click route template (hash-routed apps)
     if (st.hasRows && st.firstRowId) {
-      const detailPath = `#/contact/${st.firstRowId}`; // generic row->detail guess; verified by visit
-      const norm = normalizeHash(detailPath);
-      if (!seen.has(norm) && !queued(queue, detailPath)) queue.push({ path: detailPath, from: id });
+      const nav = `/#/contact/${st.firstRowId}`;
+      const lk = templateKey(`/contact/${st.firstRowId}`);
+      if (!seen.has(lk) && !queuedKey(queue, lk)) queue.push({ path: nav, key: lk, from: id });
     }
 
     // interaction: exercise a filter <select> (surfaces a filtered sub-state)
@@ -171,10 +179,10 @@ async function main() {
       if (!alt) continue;
       probes.push({
         id: `${id}--select-${slug(alt)}`,
-        name: `${screenName(st.normRoute)} — ${sel.selector} = ${alt}`,
+        name: `${screenName(tkey)} — ${sel.selector} = ${alt}`,
         _discovery: { via: id, kind: "select" },
         steps: [
-          { action: "goto", path: concreteGotoPath(item.path) },
+          { action: "goto", path: item.path },
           { action: "waitForSelector", selector: sel.selector },
           { action: "select", selector: sel.selector, value: alt },
           { action: "waitForSelector", selector: st.stableSelector },
@@ -186,7 +194,7 @@ async function main() {
     for (const form of st.forms) {
       if (!form.submit) continue;
       const steps = [
-        { action: "goto", path: concreteGotoPath(item.path) },
+        { action: "goto", path: item.path },
         { action: "waitForSelector", selector: form.selector },
       ];
       for (const ti of form.textInputs) steps.push({ action: "fill", selector: ti, value: "" });
@@ -195,7 +203,7 @@ async function main() {
       steps.push({ action: "waitForSelector", selector: "[data-error]:not(:empty), .error:not(:empty), [aria-invalid=true]" });
       // verify the probe actually reaches a validation state before committing it
       const ok = await tryProbe(context, args.base, steps);
-      if (ok) probes.push({ id: `${id}--validation`, name: `${screenName(st.normRoute)} — validation errors`, _discovery: { via: id, kind: "form-validation" }, steps });
+      if (ok) probes.push({ id: `${id}--validation`, name: `${screenName(tkey)} — validation errors`, _discovery: { via: id, kind: "form-validation" }, steps });
       else skipped.push({ path: item.path, reason: "form submit did not surface a visible validation state" });
     }
 
@@ -205,7 +213,7 @@ async function main() {
     if (args.allowMutations) {
       for (const form of st.forms) {
         if (!form.submit) continue;
-        const isEdit = /(:id|\/\d+|edit)/.test(st.normRoute);
+        const isEdit = /(:id|\/\d+|edit)/.test(tkey);
         const emailSet = new Set(form.emailInputs);
         const fills = [];
         for (const ti of form.textInputs) {
@@ -215,11 +223,11 @@ async function main() {
         for (const ei of form.emailInputs) fills.push({ action: "fill", selector: ei, value: "probe@example.com" });
         probes.push({
           id: `${id}--${isEdit ? "update" : "create"}`,
-          name: `${screenName(st.normRoute)} — ${isEdit ? "update (PUT)" : "create (POST)"}`,
+          name: `${screenName(tkey)} — ${isEdit ? "update (PUT)" : "create (POST)"}`,
           mutates: true,
           _discovery: { via: id, kind: isEdit ? "update" : "create" },
           steps: [
-            { action: "goto", path: concreteGotoPath(item.path) },
+            { action: "goto", path: item.path },
             { action: "waitForSelector", selector: form.selector },
             ...fills,
             { action: "click", selector: form.submit },
@@ -233,11 +241,11 @@ async function main() {
         if (del) {
           probes.push({
             id: `${id}--delete`,
-            name: `${screenName(st.normRoute)} — delete (DELETE)`,
+            name: `${screenName(tkey)} — delete (DELETE)`,
             mutates: true,
             _discovery: { via: id, kind: "delete" },
             steps: [
-              { action: "goto", path: concreteGotoPath(item.path) },
+              { action: "goto", path: item.path },
               { action: "waitForSelector", selector: del.selector },
               { action: "click", selector: del.selector },
               // wait for the LIST to actually render (not the detail page's always-present
@@ -296,30 +304,28 @@ async function tryProbe(context, base, steps) {
 }
 
 // ---- helpers ----
-function normalizeHash(href) {
-  const r = href.replace(/^#/, "");
-  return (
-    r
-      .split("/")
-      .map((s) => (/^\d+$/.test(s) ? ":id" : s))
-      .join("/") || "/"
-  );
+// Collapse a route to its TEMPLATE so instance pages map together: numeric ids,
+// `name_1234` / `foo-12.html` slugs, and `page-N` pagination all become placeholders.
+// Works for both hash routes ("/contact/1") and history paths ("/catalogue/x_99/index.html").
+function templateKey(route) {
+  const segs = (route || "/").split("/").map((seg) => {
+    if (!seg) return seg;
+    if (/^\d+$/.test(seg)) return ":id";
+    if (/^page-\d+(\.html)?$/.test(seg)) return "page-:n";
+    if (/[-_]\d+(\.\w+)?$/.test(seg)) return ":item"; // slug ending in -123 / _123 (+ optional ext)
+    return seg;
+  });
+  return segs.join("/") || "/";
 }
-function queued(queue, href) {
-  const n = normalizeHash(href);
-  return queue.some((q) => normalizeHash(q.path.replace(/^\//, "")) === n || q.path === href);
+function queuedKey(queue, key) {
+  return queue.some((q) => q.key === key);
 }
-function concreteGotoPath(p) {
-  // capture.js expects a path; "#/x" -> "/#/x", "/" stays "/"
-  if (p === "/" || p === "") return "/";
-  return p.startsWith("#") ? "/" + p : p;
+function routeId(tkey) {
+  if (tkey === "/" || tkey === "") return "screen-root";
+  return "screen-" + tkey.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase();
 }
-function routeId(normRoute) {
-  if (normRoute === "/" || normRoute === "") return "screen-root";
-  return "screen-" + normRoute.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase();
-}
-function screenName(normRoute) {
-  return normRoute === "/" ? "Root screen" : `Screen ${normRoute}`;
+function screenName(tkey) {
+  return tkey === "/" ? "Root screen" : `Screen ${tkey}`;
 }
 function slug(s) {
   return String(s).replace(/[^a-z0-9]+/gi, "-").toLowerCase();
