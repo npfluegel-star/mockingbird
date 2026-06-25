@@ -1,0 +1,38 @@
+[
+  {
+    "method": "GET",
+    "url": "/api/contacts/1",
+    "status": 200,
+    "contentType": "application/json",
+    "requestBody": null,
+    "responseBody": {
+      "id": 1,
+      "name": "Ada Lovelace",
+      "email": "ada@analytical.engine",
+      "company": "Analytical Engine Co",
+      "status": "Active",
+      "notes": "First programmer. Owes a demo.",
+      "createdAt": "2024-01-15T10:00:00.000Z",
+      "updatedAt": "2024-01-15T10:00:00.000Z"
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/api/contacts/1",
+    "status": 422,
+    "contentType": "application/json",
+    "requestBody": {
+      "name": "",
+      "email": "not-an-email",
+      "company": "",
+      "status": "Active",
+      "notes": ""
+    },
+    "responseBody": {
+      "errors": {
+        "name": "Name is required",
+        "email": "A valid email is required"
+      }
+    }
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "id": "screen-new--select-active",
+  "name": "Screen /new — #f-status = Active",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/new"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#f-status"
+    },
+    {
+      "action": "select",
+      "selector": "#f-status",
+      "value": "Active"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-testid]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/new",
+  "capturedAt": "2026-06-25T17:30:46.813Z"
+}

@@ -85,6 +85,12 @@ const server = http.createServer(function(req, res) {
     readBody(req).then(function(data) {
       var idx = contacts.findIndex(function(c) { return c.id === putId; });
       if (idx === -1) { res.writeHead(404); res.end('Not found'); return; }
+      var errors = {};
+      if (!data.name || !data.name.trim()) errors.name = 'Name is required';
+      if (!data.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)) errors.email = 'A valid email is required';
+      if (Object.keys(errors).length) {
+        return sendJson(res, 422, { errors: errors });
+      }
       var orig = contacts[idx];
       contacts[idx] = Object.assign({}, orig, data, { id: orig.id, createdAt: orig.createdAt, updatedAt: new Date().toISOString() });
       sendJson(res, 200, contacts[idx]);

@@ -1,0 +1,272 @@
+{
+  "tag": "body",
+  "selector": "body",
+  "children": [
+    {
+      "tag": "header",
+      "selector": ".topbar",
+      "children": [
+        {
+          "tag": "h1",
+          "selector": "h1",
+          "children": [
+            {
+              "tag": "a",
+              "selector": "a",
+              "href": "#/",
+              "text": "Contacts"
+            }
+          ]
+        },
+        {
+          "tag": "a",
+          "selector": ".btn.btn-primary",
+          "testid": "new-contact",
+          "href": "#/new",
+          "text": "+ New contact"
+        }
+      ]
+    },
+    {
+      "tag": "main",
+      "selector": ".container",
+      "id": "app",
+      "children": [
+        {
+          "tag": "div",
+          "selector": ".page-head",
+          "children": [
+            {
+              "tag": "h2",
+              "selector": "h2",
+              "text": "Contacts"
+            },
+            {
+              "tag": "a",
+              "selector": ".btn.btn-primary",
+              "href": "#/new",
+              "text": "+ New contact"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "selector": ".toolbar",
+          "children": [
+            {
+              "tag": "input",
+              "selector": "input",
+              "id": "search",
+              "type": "search"
+            },
+            {
+              "tag": "select",
+              "selector": "select",
+              "id": "filter-status",
+              "children": [
+                {
+                  "tag": "option",
+                  "selector": "option",
+                  "text": "All statuses"
+                },
+                {
+                  "tag": "option",
+                  "selector": "option",
+                  "text": "Lead"
+                },
+                {
+                  "tag": "option",
+                  "selector": "option",
+                  "text": "Active"
+                },
+                {
+                  "tag": "option",
+                  "selector": "option",
+                  "text": "Archived"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "selector": ".card",
+          "children": [
+            {
+              "tag": "table",
+              "selector": "table",
+              "children": [
+                {
+                  "tag": "thead",
+                  "selector": "thead",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "selector": "tr",
+                      "children": [
+                        {
+                          "tag": "th",
+                          "selector": "th",
+                          "text": "Name"
+                        },
+                        {
+                          "tag": "th",
+                          "selector": "th",
+                          "text": "Email"
+                        },
+                        {
+                          "tag": "th",
+                          "selector": "th",
+                          "text": "Company"
+                        },
+                        {
+                          "tag": "th",
+                          "selector": "th",
+                          "text": "Status"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "tbody",
+                  "selector": "tbody",
+                  "children": [
+                    {
+                      "tag": "tr",
+                      "selector": "tr",
+                      "children": [
+                        {
+                          "tag": "td",
+                          "selector": ".cell-name",
+                          "text": "Ada Lovelace"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "ada@analytical.engine"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "Analytical Engine Co"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": "td",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "selector": ".badge.badge-Active",
+                              "text": "Active"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "selector": "tr",
+                      "children": [
+                        {
+                          "tag": "td",
+                          "selector": ".cell-name",
+                          "text": "Alan Turing"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "alan@bletchley.uk"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "Bletchley Park"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": "td",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "selector": ".badge.badge-Lead",
+                              "text": "Lead"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "selector": "tr",
+                      "children": [
+                        {
+                          "tag": "td",
+                          "selector": ".cell-name",
+                          "text": "Grace Hopper"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "grace@navy.mil"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "US Navy"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": "td",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "selector": ".badge.badge-Active",
+                              "text": "Active"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "tr",
+                      "selector": "tr",
+                      "children": [
+                        {
+                          "tag": "td",
+                          "selector": ".cell-name",
+                          "text": "Katherine Johnson"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "kjohnson@nasa.gov"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": ".cell-muted",
+                          "text": "NASA"
+                        },
+                        {
+                          "tag": "td",
+                          "selector": "td",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "selector": ".badge.badge-Archived",
+                              "text": "Archived"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

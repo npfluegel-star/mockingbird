@@ -1,0 +1,25 @@
+{
+  "id": "screen-contact-id-edit--select-lead",
+  "name": "Screen /contact/:id/edit — #f-status = Lead",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/contact/1/edit"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#f-status"
+    },
+    {
+      "action": "select",
+      "selector": "#f-status",
+      "value": "Lead"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-testid]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/contact/1/edit",
+  "capturedAt": "2026-06-25T17:30:49.300Z"
+}

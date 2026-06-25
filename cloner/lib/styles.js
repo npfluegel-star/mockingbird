@@ -114,6 +114,9 @@ export function pruneTree(node) {
     tag: node.tag,
     selector: selectorFor(node),
   };
+  // element id matters: conformance probes drive concrete selectors (e.g. #f-status),
+  // so the clone must reproduce the original's ids or the probes can't run against it.
+  if (node.id) out.id = node.id;
   if (node.testid) out.testid = node.testid;
   if (node.role) out.role = node.role;
   if (node.type) out.type = node.type;

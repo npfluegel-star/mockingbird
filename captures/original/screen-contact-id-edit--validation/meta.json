@@ -1,0 +1,49 @@
+{
+  "id": "screen-contact-id-edit--validation",
+  "name": "Screen /contact/:id/edit — validation errors",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/contact/1/edit"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#contact-form"
+    },
+    {
+      "action": "fill",
+      "selector": "#f-name",
+      "value": ""
+    },
+    {
+      "action": "fill",
+      "selector": "#f-email",
+      "value": ""
+    },
+    {
+      "action": "fill",
+      "selector": "#f-company",
+      "value": ""
+    },
+    {
+      "action": "fill",
+      "selector": "#f-notes",
+      "value": ""
+    },
+    {
+      "action": "fill",
+      "selector": "#f-email",
+      "value": "not-an-email"
+    },
+    {
+      "action": "click",
+      "selector": "button.btn.btn-primary"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-error]:not(:empty), .error:not(:empty), [aria-invalid=true]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/contact/1/edit",
+  "capturedAt": "2026-06-25T17:30:49.991Z"
+}

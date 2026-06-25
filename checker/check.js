@@ -110,7 +110,21 @@ async function main() {
   const passed = probeReports.filter((r) => r.pass).length;
   const fixTasks = probeReports
     .filter((r) => !r.pass)
-    .map((r) => fixTaskFor(suite.probes.find((p) => p.id === r.id), r.layers || []));
+    .map((r) => {
+      const probe = suite.probes.find((p) => p.id === r.id);
+      if (r.error) {
+        return {
+          probe: r.id,
+          screen: r.name,
+          route: probe?.steps.find((s) => s.action === "goto")?.path,
+          instructions: [
+            `Probe could not run against the clone: ${r.error}`,
+            `The clone is missing an element/selector this probe drives. Reproduce the original's element ids/selectors and screen structure so the probe can execute. Probe steps: ${JSON.stringify(probe?.steps)}`,
+          ],
+        };
+      }
+      return fixTaskFor(probe, r.layers || []);
+    });
 
   const report = {
     target: suite.target,

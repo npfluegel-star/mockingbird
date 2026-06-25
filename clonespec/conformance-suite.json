@@ -1,12 +1,12 @@
 {
   "version": "0.1",
-  "target": "fixture-contacts",
+  "target": "auto-explored",
   "golden": "../captures/original",
   "baseURLPlaceholder": "<clone base url>",
   "probes": [
     {
-      "id": "list-default",
-      "name": "Contacts list (default)",
+      "id": "screen-root",
+      "name": "Root screen",
       "steps": [
         {
           "action": "goto",
@@ -14,13 +14,13 @@
         },
         {
           "action": "waitForSelector",
-          "selector": "table tbody tr"
+          "selector": "[data-testid]"
         }
       ]
     },
     {
-      "id": "list-filter-active",
-      "name": "Contacts list filtered to Active",
+      "id": "screen-root--select-lead",
+      "name": "Root screen — #filter-status = Lead",
       "steps": [
         {
           "action": "goto",
@@ -33,31 +33,17 @@
         {
           "action": "select",
           "selector": "#filter-status",
-          "value": "Active"
+          "value": "Lead"
         },
         {
           "action": "waitForSelector",
-          "selector": "table tbody tr"
+          "selector": "[data-testid]"
         }
       ]
     },
     {
-      "id": "detail-1",
-      "name": "Contact detail (id 1)",
-      "steps": [
-        {
-          "action": "goto",
-          "path": "/#/contact/1"
-        },
-        {
-          "action": "waitForSelector",
-          "selector": ".detail-grid"
-        }
-      ]
-    },
-    {
-      "id": "form-new",
-      "name": "New contact form",
+      "id": "screen-new",
+      "name": "Screen /new",
       "steps": [
         {
           "action": "goto",
@@ -65,27 +51,36 @@
         },
         {
           "action": "waitForSelector",
-          "selector": "#contact-form"
+          "selector": "[data-testid]"
         }
       ]
     },
     {
-      "id": "form-edit-1",
-      "name": "Edit contact form (id 1)",
+      "id": "screen-new--select-active",
+      "name": "Screen /new — #f-status = Active",
       "steps": [
         {
           "action": "goto",
-          "path": "/#/contact/1/edit"
+          "path": "/#/new"
         },
         {
           "action": "waitForSelector",
-          "selector": "#contact-form"
+          "selector": "#f-status"
+        },
+        {
+          "action": "select",
+          "selector": "#f-status",
+          "value": "Active"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "[data-testid]"
         }
       ]
     },
     {
-      "id": "form-validation-error",
-      "name": "Form shows validation errors on bad input",
+      "id": "screen-new--validation",
+      "name": "Screen /new — validation errors",
       "steps": [
         {
           "action": "goto",
@@ -103,15 +98,128 @@
         {
           "action": "fill",
           "selector": "#f-email",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-company",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-notes",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-email",
           "value": "not-an-email"
         },
         {
           "action": "click",
-          "selector": "#contact-form button[type=submit]"
+          "selector": "button.btn.btn-primary"
         },
         {
           "action": "waitForSelector",
-          "selector": ".error[data-error=email]:not(:empty)"
+          "selector": "[data-error]:not(:empty), .error:not(:empty), [aria-invalid=true]"
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id",
+      "name": "Screen /contact/:id",
+      "steps": [
+        {
+          "action": "goto",
+          "path": "/#/contact/1"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "[data-testid]"
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit",
+      "name": "Screen /contact/:id/edit",
+      "steps": [
+        {
+          "action": "goto",
+          "path": "/#/contact/1/edit"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "[data-testid]"
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--select-lead",
+      "name": "Screen /contact/:id/edit — #f-status = Lead",
+      "steps": [
+        {
+          "action": "goto",
+          "path": "/#/contact/1/edit"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "#f-status"
+        },
+        {
+          "action": "select",
+          "selector": "#f-status",
+          "value": "Lead"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "[data-testid]"
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--validation",
+      "name": "Screen /contact/:id/edit — validation errors",
+      "steps": [
+        {
+          "action": "goto",
+          "path": "/#/contact/1/edit"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "#contact-form"
+        },
+        {
+          "action": "fill",
+          "selector": "#f-name",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-email",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-company",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-notes",
+          "value": ""
+        },
+        {
+          "action": "fill",
+          "selector": "#f-email",
+          "value": "not-an-email"
+        },
+        {
+          "action": "click",
+          "selector": "button.btn.btn-primary"
+        },
+        {
+          "action": "waitForSelector",
+          "selector": "[data-error]:not(:empty), .error:not(:empty), [aria-invalid=true]"
         }
       ]
     }

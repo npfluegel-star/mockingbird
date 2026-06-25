@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacts</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="#/">Contacts</a></h1>
+    <a class="btn btn-primary" href="#/new" data-testid="new-contact">+ New contact</a>
+  </header>
+  <main class="container" id="app">
+    <div class="page-head">
+      <h2>Ada Lovelace</h2>
+      <a class="btn btn-secondary" href="#/">← Back</a>
+    </div>
+    <div class="card">
+      <dl class="detail-grid">
+        <dt>Status</dt><dd><span class="badge badge-Active">Active</span></dd>
+        <dt>Email</dt><dd>ada@analytical.engine</dd>
+        <dt>Company</dt><dd>Analytical Engine Co</dd>
+        <dt>Notes</dt><dd>First programmer. Owes a demo.</dd>
+        <dt>Updated</dt><dd class="cell-muted">2024-01-15T10:00:00.000Z</dd>
+      </dl>
+      <div class="detail-actions">
+        <a class="btn btn-primary" href="#/contact/1/edit">Edit</a>
+        <button class="btn btn-danger" id="delete-btn">Delete</button>
+      </div>
+    </div></main>
+  <script src="/app.js"></script>
+
+
+</body></html>

@@ -179,13 +179,13 @@ textarea{display:block;width:100%;height:90px;padding:8px 12px;font-family:inher
     var nameIn = el('input', { type: 'text', id: 'f-name', name: 'name', value: contact ? contact.name : '' }, []);
     var emailIn = el('input', { type: 'email', id: 'f-email', name: 'email', value: contact ? contact.email : '' }, []);
     var companyIn = el('input', { type: 'text', id: 'f-company', name: 'company', value: contact ? contact.company : '' }, []);
-    var statusSel = el('select', { name: 'status' }, [
+    var statusSel = el('select', { id: 'f-status', name: 'status' }, [
       el('option', { value: 'Lead' }, ['Lead']),
       el('option', { value: 'Active' }, ['Active']),
       el('option', { value: 'Archived' }, ['Archived'])
     ]);
     if (contact) statusSel.value = contact.status;
-    var notesArea = el('textarea', { name: 'notes' }, [contact ? contact.notes : '']);
+    var notesArea = el('textarea', { id: 'f-notes', name: 'notes' }, [contact ? contact.notes : '']);
 
     form.appendChild(field('Name', nameIn, 'name'));
     form.appendChild(field('Email', emailIn, 'email'));

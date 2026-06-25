@@ -1,0 +1,211 @@
+{
+  "target": "auto-explored",
+  "cloneBase": "http://localhost:5173",
+  "checkedAt": "2026-06-25T17:29:10.122Z",
+  "summary": {
+    "total": 9,
+    "passed": 5,
+    "failed": 4
+  },
+  "probes": [
+    {
+      "id": "screen-root",
+      "name": "Root screen",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.995,
+          "mismatchRatio": 0.005,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-root--select-lead",
+      "name": "Root screen — #filter-status = Lead",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.998,
+          "mismatchRatio": 0.002,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new",
+      "name": "Screen /new",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.997,
+          "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new--select-active",
+      "name": "Screen /new — #f-status = Active",
+      "pass": false,
+      "error": "page.waitForSelector: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#f-status') to be visible\u001b[22m\n",
+      "layers": []
+    },
+    {
+      "id": "screen-new--validation",
+      "name": "Screen /new — validation errors",
+      "pass": false,
+      "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#f-notes')\u001b[22m\n",
+      "layers": []
+    },
+    {
+      "id": "screen-contact-id",
+      "name": "Screen /contact/:id",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 1,
+          "mismatchRatio": 0,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit",
+      "name": "Screen /contact/:id/edit",
+      "pass": true,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.997,
+          "mismatchRatio": 0.003,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--select-lead",
+      "name": "Screen /contact/:id/edit — #f-status = Lead",
+      "pass": false,
+      "error": "page.waitForSelector: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#f-status') to be visible\u001b[22m\n",
+      "layers": []
+    },
+    {
+      "id": "screen-contact-id-edit--validation",
+      "name": "Screen /contact/:id/edit — validation errors",
+      "pass": false,
+      "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#f-notes')\u001b[22m\n",
+      "layers": []
+    }
+  ],
+  "fixTasks": [
+    {
+      "probe": "screen-new--select-active",
+      "screen": "Screen /new — #f-status = Active",
+      "route": "/#/new",
+      "instructions": []
+    },
+    {
+      "probe": "screen-new--validation",
+      "screen": "Screen /new — validation errors",
+      "route": "/#/new",
+      "instructions": []
+    },
+    {
+      "probe": "screen-contact-id-edit--select-lead",
+      "screen": "Screen /contact/:id/edit — #f-status = Lead",
+      "route": "/#/contact/1/edit",
+      "instructions": []
+    },
+    {
+      "probe": "screen-contact-id-edit--validation",
+      "screen": "Screen /contact/:id/edit — validation errors",
+      "route": "/#/contact/1/edit",
+      "instructions": []
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   {
     "selector": ".badge.badge-Active",
     "tag": "span",
-    "count": 5,
+    "count": 3,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -88,7 +88,7 @@
   {
     "selector": ".badge.badge-Lead",
     "tag": "span",
-    "count": 1,
+    "count": 2,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -174,7 +174,7 @@
   {
     "selector": ".btn.btn-primary",
     "tag": "a",
-    "count": 12,
+    "count": 18,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -217,7 +217,7 @@
   {
     "selector": ".btn.btn-secondary",
     "tag": "a",
-    "count": 7,
+    "count": 13,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -260,7 +260,7 @@
   {
     "selector": ".card",
     "tag": "div",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "block",
       "position": "static",
@@ -303,7 +303,7 @@
   {
     "selector": ".cell-muted",
     "tag": "td",
-    "count": 13,
+    "count": 11,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -346,7 +346,7 @@
   {
     "selector": ".cell-name",
     "tag": "td",
-    "count": 6,
+    "count": 5,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -389,7 +389,7 @@
   {
     "selector": ".container",
     "tag": "main",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "block",
       "position": "static",
@@ -518,7 +518,7 @@
   {
     "selector": ".error",
     "tag": "div",
-    "count": 9,
+    "count": 18,
     "styles": {
       "display": "block",
       "position": "static",
@@ -561,7 +561,7 @@
   {
     "selector": ".field",
     "tag": "div",
-    "count": 15,
+    "count": 30,
     "styles": {
       "display": "block",
       "position": "static",
@@ -604,7 +604,7 @@
   {
     "selector": ".form-actions",
     "tag": "div",
-    "count": 3,
+    "count": 6,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -647,7 +647,7 @@
   {
     "selector": ".page-head",
     "tag": "div",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -733,7 +733,7 @@
   {
     "selector": ".topbar",
     "tag": "header",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "flex",
       "position": "static",
@@ -776,7 +776,7 @@
   {
     "selector": "a",
     "tag": "a",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "inline",
       "position": "static",
@@ -819,7 +819,7 @@
   {
     "selector": "body",
     "tag": "body",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "block",
       "position": "static",
@@ -948,7 +948,7 @@
   {
     "selector": "h1",
     "tag": "h1",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "block",
       "position": "static",
@@ -991,12 +991,12 @@
   {
     "selector": "h2",
     "tag": "h2",
-    "count": 6,
+    "count": 9,
     "styles": {
       "display": "block",
       "position": "static",
       "boxSizing": "border-box",
-      "width": "115.469px",
+      "width": "158.984px",
       "height": "42px",
       "marginTop": "0px",
       "marginRight": "0px",
@@ -1034,7 +1034,7 @@
   {
     "selector": "input",
     "tag": "input",
-    "count": 11,
+    "count": 20,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -1077,7 +1077,7 @@
   {
     "selector": "label",
     "tag": "label",
-    "count": 15,
+    "count": 30,
     "styles": {
       "display": "block",
       "position": "static",
@@ -1120,7 +1120,7 @@
   {
     "selector": "option",
     "tag": "option",
-    "count": 17,
+    "count": 26,
     "styles": {
       "display": "block",
       "position": "static",
@@ -1163,7 +1163,7 @@
   {
     "selector": "select",
     "tag": "select",
-    "count": 5,
+    "count": 8,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -1292,7 +1292,7 @@
   {
     "selector": "td",
     "tag": "td",
-    "count": 6,
+    "count": 5,
     "styles": {
       "display": "table-cell",
       "position": "static",
@@ -1335,7 +1335,7 @@
   {
     "selector": "textarea",
     "tag": "textarea",
-    "count": 3,
+    "count": 6,
     "styles": {
       "display": "inline-block",
       "position": "static",
@@ -1464,7 +1464,7 @@
   {
     "selector": "tr",
     "tag": "tr",
-    "count": 8,
+    "count": 7,
     "styles": {
       "display": "table-row",
       "position": "static",

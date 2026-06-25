@@ -1,0 +1,272 @@
+#!/usr/bin/env node
+// M5 auto-explorer. Crawl an app from a seed URL and emit a capture plan automatically
+// (the same format capture.js consumes), so probe plans no longer have to be hand-written.
+//
+//   node explore.js --base http://localhost:4173 --out plans/fixture-auto.json
+//        [--auth <storageState.json>] [--max-states 25] [--throttle 0]
+//
+// Read-mostly by design: it follows navigation and exercises filters, and submits forms
+// ONLY with invalid data to surface validation (a 422, not a mutation). Successful
+// create/update/delete are intentionally NOT performed here (that is the gated, isolated
+// "safe mutation probes" work — see docs/limitations-plan.md).
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function parseArgs(argv) {
+  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0 };
+  for (let i = 2; i < argv.length; i++) {
+    const k = argv[i];
+    if (k === "--base") a.base = argv[++i];
+    else if (k === "--out") a.out = argv[++i];
+    else if (k === "--auth") a.auth = argv[++i];
+    else if (k === "--max-states") a.maxStates = Number(argv[++i]);
+    else if (k === "--throttle") a.throttle = Number(argv[++i]);
+  }
+  return a;
+}
+
+// ---- in-page probes (serialized into the browser) ----
+
+// A state's identity: route with ids collapsed + a hash of the DOM tag/class skeleton.
+function pageStateInPage() {
+  const hash = location.hash || "";
+  const route = (hash ? hash.replace(/^#/, "") : location.pathname) || "/";
+  const normRoute = route
+    .split("/")
+    .map((s) => (/^\d+$/.test(s) ? ":id" : s))
+    .join("/") || "/";
+  // structural skeleton
+  const parts = [];
+  const SKIP = new Set(["SCRIPT", "STYLE", "LINK", "META", "HEAD"]);
+  (function walk(el) {
+    if (SKIP.has(el.tagName)) return;
+    const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean).sort().join(".") : "";
+    parts.push(el.tagName.toLowerCase() + (cls ? "." + cls : ""));
+    for (const c of el.children) walk(c);
+  })(document.body);
+  let h = 5381;
+  const skeleton = parts.join(">");
+  for (let i = 0; i < skeleton.length; i++) h = ((h << 5) + h + skeleton.charCodeAt(i)) | 0;
+  const structuralSig = (h >>> 0).toString(36);
+
+  // discovery on this page
+  const hrefs = [...document.querySelectorAll("a[href]")]
+    .map((a) => a.getAttribute("href"))
+    .filter((h) => h && h.startsWith("#"));
+  const hasRows = !!document.querySelector("tbody tr");
+  const firstRowId = (() => {
+    const tr = document.querySelector("tbody tr[data-id]");
+    return tr ? tr.getAttribute("data-id") : null;
+  })();
+  const selects = [...document.querySelectorAll("select")].map((s) => ({
+    selector: cssPath(s),
+    options: [...s.options].map((o) => o.value),
+    value: s.value,
+  }));
+  const forms = [...document.querySelectorAll("form")].map((f) => ({
+    selector: f.id ? "#" + f.id : "form",
+    textInputs: [...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=submit]), textarea')].map((i) => cssPath(i)),
+    emailInputs: [...f.querySelectorAll('input[type=email], input[name*=email], input[id*=email]')].map((i) => cssPath(i)),
+    submit: (() => {
+      const b = f.querySelector('button[type=submit], button:not([type]), input[type=submit]');
+      return b ? cssPath(b) : null;
+    })(),
+  }));
+  const stableSelector = ["[data-testid]", "table tbody tr", ".detail-grid", "form", ".card", "main"].find((s) => document.querySelector(s)) || "body";
+
+  function cssPath(el) {
+    if (el.id) return "#" + el.id;
+    const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean) : [];
+    if (cls.length) return el.tagName.toLowerCase() + "." + cls.join(".");
+    return el.tagName.toLowerCase();
+  }
+
+  return { route, normRoute, structuralSig, hrefs, hasRows, firstRowId, selects, forms, stableSelector };
+}
+
+// ---- crawl ----
+
+async function gotoPath(page, base, p) {
+  const url = base.replace(/\/$/, "") + (p.startsWith("#") ? "/" + p : p);
+  await page.goto(url, { waitUntil: "networkidle" }).catch(() => {});
+  await page.waitForLoadState("networkidle").catch(() => {});
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  const browser = await chromium.launch();
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 900 },
+    deviceScaleFactor: 1,
+    ...(args.auth ? { storageState: args.auth } : {}),
+  });
+
+  const seen = new Set(); // normalized route signatures
+  const probes = [];
+  const transitions = [];
+  const skipped = [];
+  const queue = [{ path: "/", from: "seed" }];
+
+  while (queue.length && probes.length < args.maxStates) {
+    const item = queue.shift();
+    // fresh page per visit so each goto is a full load (avoids same-document hash races)
+    const page = await context.newPage();
+    let st;
+    try {
+      await gotoPath(page, args.base, item.path);
+      if (args.throttle) await page.waitForTimeout(args.throttle);
+      st = await page.evaluate(pageStateInPage);
+    } catch (e) {
+      skipped.push({ path: item.path, reason: "evaluate failed: " + e.message });
+      await page.close();
+      continue;
+    } finally {
+      // page closed after we extract state below (kept open until evaluate done)
+    }
+    if (seen.has(st.normRoute)) {
+      await page.close();
+      continue;
+    }
+    seen.add(st.normRoute);
+
+    // emit a navigation probe for this distinct screen
+    const id = routeId(st.normRoute);
+    probes.push({
+      id,
+      name: screenName(st.normRoute),
+      _discovery: { via: item.from },
+      steps: [{ action: "goto", path: concreteGotoPath(item.path) }, { action: "waitForSelector", selector: st.stableSelector }],
+    });
+    if (item.from !== "seed") transitions.push({ from: item.from, to: id });
+
+    // discover outgoing hash routes
+    for (const href of st.hrefs) {
+      const norm = normalizeHash(href);
+      if (!seen.has(norm) && !queued(queue, href)) queue.push({ path: href, from: id });
+    }
+    // list -> detail: discover the row-click route template
+    if (st.hasRows && st.firstRowId) {
+      const detailPath = `#/contact/${st.firstRowId}`; // generic row->detail guess; verified by visit
+      const norm = normalizeHash(detailPath);
+      if (!seen.has(norm) && !queued(queue, detailPath)) queue.push({ path: detailPath, from: id });
+    }
+
+    // interaction: exercise a filter <select> (surfaces a filtered sub-state)
+    for (const sel of st.selects) {
+      const alt = sel.options.find((o) => o && o !== sel.value);
+      if (!alt) continue;
+      probes.push({
+        id: `${id}--select-${slug(alt)}`,
+        name: `${screenName(st.normRoute)} — ${sel.selector} = ${alt}`,
+        _discovery: { via: id, kind: "select" },
+        steps: [
+          { action: "goto", path: concreteGotoPath(item.path) },
+          { action: "waitForSelector", selector: sel.selector },
+          { action: "select", selector: sel.selector, value: alt },
+          { action: "waitForSelector", selector: st.stableSelector },
+        ],
+      });
+    }
+
+    // interaction: submit a form with INVALID data to surface server validation (no mutation)
+    for (const form of st.forms) {
+      if (!form.submit) continue;
+      const steps = [
+        { action: "goto", path: concreteGotoPath(item.path) },
+        { action: "waitForSelector", selector: form.selector },
+      ];
+      for (const ti of form.textInputs) steps.push({ action: "fill", selector: ti, value: "" });
+      for (const ei of form.emailInputs) steps.push({ action: "fill", selector: ei, value: "not-an-email" });
+      steps.push({ action: "click", selector: form.submit });
+      steps.push({ action: "waitForSelector", selector: "[data-error]:not(:empty), .error:not(:empty), [aria-invalid=true]" });
+      // verify the probe actually reaches a validation state before committing it
+      const ok = await tryProbe(context, args.base, steps);
+      if (ok) probes.push({ id: `${id}--validation`, name: `${screenName(st.normRoute)} — validation errors`, _discovery: { via: id, kind: "form-validation" }, steps });
+      else skipped.push({ path: item.path, reason: "form submit did not surface a visible validation state" });
+    }
+
+    await page.close();
+  }
+
+  if (queue.length) skipped.push({ reason: `budget reached (max-states ${args.maxStates}); ${queue.length} paths left unexplored` });
+
+  await context.close();
+  await browser.close();
+
+  const plan = {
+    target: "auto-explored",
+    baseURL: args.base.replace(/\/$/, ""),
+    description: `Auto-generated by explore.js. ${probes.length} probes across ${seen.size} distinct screens.`,
+    generatedBy: "explore.js",
+    exploration: { screens: [...seen], transitions, skipped },
+    probes: probes.map(({ _discovery, ...p }) => p),
+  };
+  await fs.mkdir(path.dirname(args.out), { recursive: true });
+  await fs.writeFile(args.out, JSON.stringify(plan, null, 2));
+
+  console.log(`Auto-explore: ${seen.size} screens, ${probes.length} probes -> ${args.out}`);
+  for (const p of probes) console.log(`  • ${p.id}`);
+  if (skipped.length) {
+    console.log(`\nskipped / notes:`);
+    for (const s of skipped) console.log(`  - ${s.reason}`);
+  }
+}
+
+// run a candidate probe in a throwaway page; true if its final waitForSelector resolves
+async function tryProbe(context, base, steps) {
+  const page = await context.newPage();
+  try {
+    for (const s of steps) {
+      if (s.action === "goto") await gotoPath(page, base, s.path);
+      else if (s.action === "click") await page.click(s.selector, { timeout: 4000 });
+      else if (s.action === "fill") await page.fill(s.selector, s.value ?? "", { timeout: 4000 });
+      else if (s.action === "select") await page.selectOption(s.selector, s.value, { timeout: 4000 });
+      else if (s.action === "waitForSelector") await page.waitForSelector(s.selector, { timeout: 4000 });
+    }
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await page.close();
+  }
+}
+
+// ---- helpers ----
+function normalizeHash(href) {
+  const r = href.replace(/^#/, "");
+  return (
+    r
+      .split("/")
+      .map((s) => (/^\d+$/.test(s) ? ":id" : s))
+      .join("/") || "/"
+  );
+}
+function queued(queue, href) {
+  const n = normalizeHash(href);
+  return queue.some((q) => normalizeHash(q.path.replace(/^\//, "")) === n || q.path === href);
+}
+function concreteGotoPath(p) {
+  // capture.js expects a path; "#/x" -> "/#/x", "/" stays "/"
+  if (p === "/" || p === "") return "/";
+  return p.startsWith("#") ? "/" + p : p;
+}
+function routeId(normRoute) {
+  if (normRoute === "/" || normRoute === "") return "screen-root";
+  return "screen-" + normRoute.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase();
+}
+function screenName(normRoute) {
+  return normRoute === "/" ? "Root screen" : `Screen ${normRoute}`;
+}
+function slug(s) {
+  return String(s).replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

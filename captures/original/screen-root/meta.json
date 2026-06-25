@@ -1,0 +1,16 @@
+{
+  "id": "screen-root",
+  "name": "Root screen",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-testid]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/",
+  "capturedAt": "2026-06-25T17:30:45.004Z"
+}

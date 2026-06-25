@@ -30,6 +30,7 @@
     {
       "tag": "main",
       "selector": ".container",
+      "id": "app",
       "children": [
         {
           "tag": "div",
@@ -55,11 +56,13 @@
             {
               "tag": "input",
               "selector": "input",
+              "id": "search",
               "type": "search"
             },
             {
               "tag": "select",
               "selector": "select",
+              "id": "filter-status",
               "children": [
                 {
                   "tag": "option",
@@ -136,17 +139,17 @@
                         {
                           "tag": "td",
                           "selector": ".cell-name",
-                          "text": "Ada Lovelace"
+                          "text": "Alan Turing"
                         },
                         {
                           "tag": "td",
                           "selector": ".cell-muted",
-                          "text": "ada@analytical.engine"
+                          "text": "alan@bletchley.uk"
                         },
                         {
                           "tag": "td",
                           "selector": ".cell-muted",
-                          "text": "Analytical Engine Co"
+                          "text": "Bletchley Park"
                         },
                         {
                           "tag": "td",
@@ -154,40 +157,8 @@
                           "children": [
                             {
                               "tag": "span",
-                              "selector": ".badge.badge-Active",
-                              "text": "Active"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "tag": "tr",
-                      "selector": "tr",
-                      "children": [
-                        {
-                          "tag": "td",
-                          "selector": ".cell-name",
-                          "text": "Grace Hopper"
-                        },
-                        {
-                          "tag": "td",
-                          "selector": ".cell-muted",
-                          "text": "grace@navy.mil"
-                        },
-                        {
-                          "tag": "td",
-                          "selector": ".cell-muted",
-                          "text": "US Navy"
-                        },
-                        {
-                          "tag": "td",
-                          "selector": "td",
-                          "children": [
-                            {
-                              "tag": "span",
-                              "selector": ".badge.badge-Active",
-                              "text": "Active"
+                              "selector": ".badge.badge-Lead",
+                              "text": "Lead"
                             }
                           ]
                         }

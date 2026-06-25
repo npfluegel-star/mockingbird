@@ -1,45 +1,63 @@
 {
-  "target": "fixture-contacts",
+  "target": "auto-explored",
   "baseURL": "http://localhost:4173",
   "label": "original",
-  "capturedAt": "2026-06-25T16:35:44.250Z",
-  "probeCount": 6,
+  "capturedAt": "2026-06-25T17:30:50.013Z",
+  "probeCount": 9,
   "results": [
     {
-      "id": "list-default",
+      "id": "screen-root",
       "ok": true,
       "requests": 1,
       "finalUrl": "http://localhost:4173/"
     },
     {
-      "id": "list-filter-active",
+      "id": "screen-root--select-lead",
       "ok": true,
       "requests": 2,
-      "finalUrl": "http://localhost:4173/#/?status=Active"
+      "finalUrl": "http://localhost:4173/#/?status=Lead"
     },
     {
-      "id": "detail-1",
-      "ok": true,
-      "requests": 1,
-      "finalUrl": "http://localhost:4173/#/contact/1"
-    },
-    {
-      "id": "form-new",
+      "id": "screen-new",
       "ok": true,
       "requests": 0,
       "finalUrl": "http://localhost:4173/#/new"
     },
     {
-      "id": "form-edit-1",
+      "id": "screen-new--select-active",
+      "ok": true,
+      "requests": 0,
+      "finalUrl": "http://localhost:4173/#/new"
+    },
+    {
+      "id": "screen-new--validation",
+      "ok": true,
+      "requests": 1,
+      "finalUrl": "http://localhost:4173/#/new"
+    },
+    {
+      "id": "screen-contact-id",
+      "ok": true,
+      "requests": 1,
+      "finalUrl": "http://localhost:4173/#/contact/1"
+    },
+    {
+      "id": "screen-contact-id-edit",
       "ok": true,
       "requests": 1,
       "finalUrl": "http://localhost:4173/#/contact/1/edit"
     },
     {
-      "id": "form-validation-error",
+      "id": "screen-contact-id-edit--select-lead",
       "ok": true,
       "requests": 1,
-      "finalUrl": "http://localhost:4173/#/new"
+      "finalUrl": "http://localhost:4173/#/contact/1/edit"
+    },
+    {
+      "id": "screen-contact-id-edit--validation",
+      "ok": true,
+      "requests": 2,
+      "finalUrl": "http://localhost:4173/#/contact/1/edit"
     }
   ]
 }

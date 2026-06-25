@@ -1,0 +1,16 @@
+{
+  "id": "screen-contact-id-edit",
+  "name": "Screen /contact/:id/edit",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/contact/1/edit"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-testid]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/contact/1/edit",
+  "capturedAt": "2026-06-25T17:30:48.683Z"
+}

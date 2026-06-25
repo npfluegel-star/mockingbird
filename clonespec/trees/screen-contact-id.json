@@ -1,0 +1,141 @@
+{
+  "tag": "body",
+  "selector": "body",
+  "children": [
+    {
+      "tag": "header",
+      "selector": ".topbar",
+      "children": [
+        {
+          "tag": "h1",
+          "selector": "h1",
+          "children": [
+            {
+              "tag": "a",
+              "selector": "a",
+              "href": "#/",
+              "text": "Contacts"
+            }
+          ]
+        },
+        {
+          "tag": "a",
+          "selector": ".btn.btn-primary",
+          "testid": "new-contact",
+          "href": "#/new",
+          "text": "+ New contact"
+        }
+      ]
+    },
+    {
+      "tag": "main",
+      "selector": ".container",
+      "id": "app",
+      "children": [
+        {
+          "tag": "div",
+          "selector": ".page-head",
+          "children": [
+            {
+              "tag": "h2",
+              "selector": "h2",
+              "text": "Ada Lovelace"
+            },
+            {
+              "tag": "a",
+              "selector": ".btn.btn-secondary",
+              "href": "#/",
+              "text": "← Back"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "selector": ".card",
+          "children": [
+            {
+              "tag": "dl",
+              "selector": ".detail-grid",
+              "children": [
+                {
+                  "tag": "dt",
+                  "selector": "dt",
+                  "text": "Status"
+                },
+                {
+                  "tag": "dd",
+                  "selector": "dd",
+                  "children": [
+                    {
+                      "tag": "span",
+                      "selector": ".badge.badge-Active",
+                      "text": "Active"
+                    }
+                  ]
+                },
+                {
+                  "tag": "dt",
+                  "selector": "dt",
+                  "text": "Email"
+                },
+                {
+                  "tag": "dd",
+                  "selector": "dd",
+                  "text": "ada@analytical.engine"
+                },
+                {
+                  "tag": "dt",
+                  "selector": "dt",
+                  "text": "Company"
+                },
+                {
+                  "tag": "dd",
+                  "selector": "dd",
+                  "text": "Analytical Engine Co"
+                },
+                {
+                  "tag": "dt",
+                  "selector": "dt",
+                  "text": "Notes"
+                },
+                {
+                  "tag": "dd",
+                  "selector": "dd",
+                  "text": "First programmer. Owes a demo."
+                },
+                {
+                  "tag": "dt",
+                  "selector": "dt",
+                  "text": "Updated"
+                },
+                {
+                  "tag": "dd",
+                  "selector": ".cell-muted",
+                  "text": "2024-01-15T10:00:00.000Z"
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "selector": ".detail-actions",
+              "children": [
+                {
+                  "tag": "a",
+                  "selector": ".btn.btn-primary",
+                  "href": "#/contact/1/edit",
+                  "text": "Edit"
+                },
+                {
+                  "tag": "button",
+                  "selector": ".btn.btn-danger",
+                  "id": "delete-btn",
+                  "text": "Delete"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

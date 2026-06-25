@@ -1,0 +1,25 @@
+{
+  "id": "screen-root--select-lead",
+  "name": "Root screen — #filter-status = Lead",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "#filter-status"
+    },
+    {
+      "action": "select",
+      "selector": "#filter-status",
+      "value": "Lead"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-testid]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/?status=Lead",
+  "capturedAt": "2026-06-25T17:30:45.615Z"
+}

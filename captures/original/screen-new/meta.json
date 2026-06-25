@@ -1,0 +1,16 @@
+{
+  "id": "screen-new",
+  "name": "Screen /new",
+  "steps": [
+    {
+      "action": "goto",
+      "path": "/#/new"
+    },
+    {
+      "action": "waitForSelector",
+      "selector": "[data-testid]"
+    }
+  ],
+  "finalUrl": "http://localhost:4173/#/new",
+  "capturedAt": "2026-06-25T17:30:46.204Z"
+}

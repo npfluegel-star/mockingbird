@@ -1,0 +1,322 @@
+{
+  "version": "0.1",
+  "target": "auto-explored",
+  "generatedFrom": "../captures/original-auto",
+  "fidelityBar": "pixel-faithful",
+  "screens": [
+    {
+      "id": "screen-root",
+      "name": "Root screen",
+      "route": "/",
+      "interactions": [],
+      "apiCalls": [
+        "GET /api/contacts -> 200"
+      ],
+      "screenshot": "reference/screen-root.png"
+    },
+    {
+      "id": "screen-root--select-lead",
+      "name": "Root screen — #filter-status = Lead",
+      "route": "/?status=Lead",
+      "interactions": [
+        {
+          "trigger": "select #filter-status = Lead"
+        }
+      ],
+      "apiCalls": [
+        "GET /api/contacts -> 200",
+        "GET /api/contacts?status=Lead -> 200"
+      ],
+      "screenshot": "reference/screen-root--select-lead.png"
+    },
+    {
+      "id": "screen-new",
+      "name": "Screen /new",
+      "route": "/new",
+      "interactions": [],
+      "apiCalls": [],
+      "screenshot": "reference/screen-new.png"
+    },
+    {
+      "id": "screen-new--select-active",
+      "name": "Screen /new — #f-status = Active",
+      "route": "/new",
+      "interactions": [
+        {
+          "trigger": "select #f-status = Active"
+        }
+      ],
+      "apiCalls": [],
+      "screenshot": "reference/screen-new--select-active.png"
+    },
+    {
+      "id": "screen-new--validation",
+      "name": "Screen /new — validation errors",
+      "route": "/new",
+      "interactions": [
+        {
+          "trigger": "fill #f-name"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "fill #f-company"
+        },
+        {
+          "trigger": "fill #f-notes"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "click button.btn.btn-primary"
+        }
+      ],
+      "apiCalls": [
+        "POST /api/contacts -> 422"
+      ],
+      "screenshot": "reference/screen-new--validation.png"
+    },
+    {
+      "id": "screen-contact-id",
+      "name": "Screen /contact/:id",
+      "route": "/contact/1",
+      "interactions": [],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200"
+      ],
+      "screenshot": "reference/screen-contact-id.png"
+    },
+    {
+      "id": "screen-contact-id-edit",
+      "name": "Screen /contact/:id/edit",
+      "route": "/contact/1/edit",
+      "interactions": [],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200"
+      ],
+      "screenshot": "reference/screen-contact-id-edit.png"
+    },
+    {
+      "id": "screen-contact-id-edit--select-lead",
+      "name": "Screen /contact/:id/edit — #f-status = Lead",
+      "route": "/contact/1/edit",
+      "interactions": [
+        {
+          "trigger": "select #f-status = Lead"
+        }
+      ],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200"
+      ],
+      "screenshot": "reference/screen-contact-id-edit--select-lead.png"
+    },
+    {
+      "id": "screen-contact-id-edit--validation",
+      "name": "Screen /contact/:id/edit — validation errors",
+      "route": "/contact/1/edit",
+      "interactions": [
+        {
+          "trigger": "fill #f-name"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "fill #f-company"
+        },
+        {
+          "trigger": "fill #f-notes"
+        },
+        {
+          "trigger": "fill #f-email"
+        },
+        {
+          "trigger": "click button.btn.btn-primary"
+        }
+      ],
+      "apiCalls": [
+        "GET /api/contacts/1 -> 200",
+        "PUT /api/contacts/1 -> 422"
+      ],
+      "screenshot": "reference/screen-contact-id-edit--validation.png"
+    }
+  ],
+  "dataModel": [
+    {
+      "name": "Contact",
+      "sources": [
+        "GET /api/contacts/:id",
+        "GET /api/contacts (list)"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "number"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "type": "string<email>"
+        },
+        {
+          "name": "company",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        },
+        {
+          "name": "createdAt",
+          "type": "string<iso-datetime>"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string<iso-datetime>"
+        }
+      ]
+    }
+  ],
+  "apiContract": [
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id",
+      "query": [],
+      "request": null,
+      "responses": {
+        "200": "{ id: number, name: string, email: string<email>, company: string, status: string, notes: string, createdAt: string<iso-datetime>, updatedAt: string<iso-datetime> }"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/contacts/:id",
+      "query": [],
+      "request": "{ name: string, email: string, company: string, status: string, notes: string }",
+      "responses": {
+        "422": "{ errors: { name: string, email: string } }"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts",
+      "query": [
+        "status"
+      ],
+      "request": null,
+      "responses": {
+        "200": "{ contacts: { id: number, name: string, email: string<email>, company: string, status: string, notes: string, createdAt: string<iso-datetime>, updatedAt: string<iso-datetime> }[], total: number }"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts",
+      "query": [],
+      "request": "{ name: string, email: string, company: string, status: string, notes: string }",
+      "responses": {
+        "422": "{ errors: { name: string, email: string } }"
+      }
+    }
+  ],
+  "designTokens": {
+    "colors": [
+      {
+        "value": "rgb(27, 34, 48)",
+        "count": 428
+      },
+      {
+        "value": "rgb(255, 255, 255)",
+        "count": 96
+      },
+      {
+        "value": "rgb(227, 230, 234)",
+        "count": 57
+      },
+      {
+        "value": "rgb(91, 102, 117)",
+        "count": 48
+      },
+      {
+        "value": "rgb(214, 51, 108)",
+        "count": 37
+      },
+      {
+        "value": "rgb(59, 91, 219)",
+        "count": 18
+      },
+      {
+        "value": "rgb(246, 247, 249)",
+        "count": 9
+      },
+      {
+        "value": "rgb(47, 158, 68)",
+        "count": 3
+      },
+      {
+        "value": "rgb(240, 140, 0)",
+        "count": 2
+      },
+      {
+        "value": "rgb(134, 142, 150)",
+        "count": 1
+      }
+    ],
+    "typography": {
+      "families": [
+        "-apple-system, \"system-ui\", \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+        "Arial"
+      ],
+      "sizes": [
+        "13px",
+        "15px",
+        "20px",
+        "28px"
+      ],
+      "weights": [
+        "400",
+        "600",
+        "700"
+      ],
+      "lineHeights": [
+        "22.5px",
+        "30px",
+        "42px",
+        "normal",
+        "19.5px"
+      ]
+    },
+    "spacingScale": [
+      "2px",
+      "4px",
+      "7.5px",
+      "8px",
+      "12px",
+      "12px 16px",
+      "15px",
+      "16px",
+      "24px",
+      "32px"
+    ],
+    "radii": [
+      "6px",
+      "10px",
+      "999px"
+    ],
+    "shadows": [
+      "rgba(20, 30, 50, 0.06) 0px 1px 2px 0px, rgba(20, 30, 50, 0.05) 0px 4px 12px 0px"
+    ]
+  },
+  "gaps": [
+    "Update (PUT /api/contacts/:id) success response not captured — only error paths observed.",
+    "DELETE /api/contacts/:id not exercised by any probe.",
+    "Server-side business rules only partially observed: only inputs the probes actually sent were tested."
+  ]
+}
