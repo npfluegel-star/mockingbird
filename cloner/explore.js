@@ -18,7 +18,7 @@ import { chromium } from "playwright";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
-  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0, allowMutations: false, allowDelete: false };
+  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0, allowMutations: false, allowDelete: false, seed: "/" };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i];
@@ -30,7 +30,7 @@ function parseArgs(argv) {
     else if (k === "--allow-delete") {
       a.allowMutations = true;
       a.allowDelete = true;
-    }
+    } else if (k === "--seed") a.seed = argv[++i];
   }
   return a;
 }
@@ -125,7 +125,9 @@ async function main() {
   const probes = [];
   const transitions = [];
   const skipped = [];
-  const queue = [{ path: "/", key: "/", from: "seed" }];
+  // seed at the (possibly post-login) landing path
+  const seedRouteKey = args.seed.includes("#") ? args.seed.split("#")[1] : args.seed.split("?")[0];
+  const queue = [{ path: args.seed, key: templateKey(seedRouteKey), from: "seed" }];
 
   while (queue.length && probes.length < args.maxStates) {
     const item = queue.shift();

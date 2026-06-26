@@ -37,7 +37,26 @@ patterns, recovered field names/types, and conformance numbers.
   `GET /api/quotes ?page → 200`; coverage flagged the read-only CRUD gaps.
 - **Recovered chrome:** 8 screens, 42 style rules, design tokens.
 
-## What the two runs together established
+## Run 3 — saucedemo.com / Swag Labs (auth-gated React SPA)
+
+- **Login pre-step:** `login.js` logs in once (published demo creds, `--user-sel/--pass-sel/
+  --submit-sel`, `--success-url /inventory.html`) and saves the authenticated Playwright
+  storage state. `explore.js`/`capture.js` consume it via `--auth`. Session files are
+  gitignored (live credentials) — never committed.
+- **Gate proven:** `/inventory.html` WITHOUT the session → bounced to the login page
+  (0 items); WITH the session → the real inventory app (6 items, no login form).
+- **Authenticated capture:** 3 walled screens captured (`/inventory.html`,
+  `/inventory-item.html?id=N`, `/cart.html`) using `--auth` + `--seed`. emit-spec
+  recovered an `Inventory` entity (DOM-derived, 6× `.inventory_item`: image/title/price)
+  and 64 style rules — all from behind the login.
+- **New limitation surfaced (discovery, not auth):** Swag Labs navigates via JS onclick
+  — product titles are `<div>` inside `<a href="#">`, the cart is an `<a>` with no href.
+  So href-based auto-discovery only sees the seed page; the detail/cart routes had to be
+  hand-seeded. Next capability: **click-driven navigation discovery** (click candidate
+  elements, observe the URL/state change, record the transition) to complement
+  href-based discovery.
+
+## What the runs together established
 
 - The pipeline generalizes to real third-party sites we didn't design for.
 - Both entity-recovery paths work: **DOM-derived** (static HTML) and **API-derived**
@@ -51,6 +70,13 @@ patterns, recovered field names/types, and conformance numbers.
 
 ## Still open (next capabilities)
 
-- **Login pre-step** for auth-gated apps (the `--auth` storage-state hook is stubbed) —
-  needed for SPA demos like a logged-in product store.
+- **Click-driven navigation discovery** — complement href-based discovery by clicking
+  candidate elements (anchors with `href="#"`, buttons, role=link) and recording the
+  resulting URL/state change. Needed for SPAs that navigate via JS onclick (Swag Labs).
 - **Region-aware visual diff** to localize layout breaks (noted in limitations-plan.md).
+
+## Done since v1
+
+- **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
+  storage state; `explore`/`capture` consume it via `--auth`, `explore` seeds the
+  authenticated landing via `--seed`. Proven on Swag Labs (Run 3).

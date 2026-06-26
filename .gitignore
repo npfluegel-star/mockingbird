@@ -8,6 +8,11 @@ __pycache__/
 # local cub orchestration state (job/iteration bookkeeping)
 .cub/
 
+# auth sessions from the login pre-step — contain live credentials, NEVER commit
+*session*.json
+*storage-state*.json
+
+
 # transient capture runs — regenerable. Keep ONLY the golden oracle (captures/original).
 captures/*
 !captures/original/

@@ -25,6 +25,7 @@ function parseArgs(argv) {
     else if (a === "--label") args.label = argv[++i];
     else if (a === "--throttle") args.throttle = Number(argv[++i]) || 0;
     else if (a === "--target-cmd") args.targetCmd = argv[++i];
+    else if (a === "--auth") args.auth = argv[++i];
     else if (a === "--help" || a === "-h") {
       console.log("usage: capture.js --plan <file> [--base <url>] [--out <dir>] [--label <name>] [--throttle <ms>] [--target-cmd <cmd>]");
       process.exit(0);
@@ -47,7 +48,11 @@ async function main() {
   console.log(`  out:   ${runDir}\n`);
 
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 900 },
+    deviceScaleFactor: 1,
+    ...(args.auth ? { storageState: args.auth } : {}),
+  });
   const results = [];
   try {
     // read-only probes first (shared server), then mutating ones (isolated)
