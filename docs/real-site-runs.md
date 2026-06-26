@@ -106,6 +106,27 @@ non-app styling `<select>` still leaks a couple of probes (bounded by the select
 The full click-nav crawl is slow on this heavy SPA (the scoreboard logs it TIMEOUT at 150s;
 it completes with a larger budget).
 
+## Run 6 — practicesoftwaretesting.com (Angular SPA + REST API behind Cloudflare) — FULL LOOP
+
+The hardest target yet, and it converged.
+- **Auto-explored** the Angular history-routed SPA (content-settle handled hydration):
+  6 screens — home, category, rentals, contact (with a subject `<select>`), `/auth/login`,
+  filters.
+- **Deepest API recovery yet:** captured the cross-origin REST calls and recovered a rich
+  nested `Product` entity (`product_image` / `category` / `brand` relations, field
+  names+types only) from `GET /products`, plus 5 real endpoints (`/brands`,
+  `/categories/tree`, `/product-specs/names`, `/products`, `/users/me`→401). **Caught the
+  non-app-endpoint filter** along the way (the i18n bundle `en.json` was mistaken for an
+  entity; `/cdn-cgi/*` + `/rum` polluted the contract — now filtered).
+- **Full loop:** cub built a clone from the spec only — the captured DOM + the 145
+  recovered style rules with placeholder content, **plus a mock API** matching the
+  recovered contract (each page fires its recovered calls). Independently graded:
+  **structural ~0.99, style-token 1.0, behavioral 1.0 on all 6** (the API contract
+  reproduced); visual/region diverge by design (placeholder content). Oracle intact.
+
+This proves the loop closes on a production-grade framework SPA with a real API — not just
+sandboxes — recovering structure, styling, AND the behavioral API contract from the outside.
+
 ## What the runs together established
 
 - The pipeline generalizes to real third-party sites we didn't design for.
