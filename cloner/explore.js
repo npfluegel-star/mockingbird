@@ -156,6 +156,8 @@ async function main() {
   const seen = new Set(); // route TEMPLATE keys already captured
   let clickProbes = 0; // global click-probe budget (each is a live page load — keep bounded)
   const CLICK_BUDGET = 24;
+  let selectProbes = 0; // cap select-interaction probes (avoid widget-select noise)
+  const SELECT_BUDGET = 6;
   const seenFormSigs = new Set(); // form sigs KNOWN to not surface validation (dedup search boxes)
   const probes = [];
   const transitions = [];
@@ -248,6 +250,12 @@ async function main() {
     for (const sel of st.selects) {
       const alt = sel.options.find((o) => o && o !== sel.value);
       if (!alt) continue;
+      // skip non-app widget selects (style/color pickers) whose options are CSS values,
+      // and cap total select probes so a junk widget can't flood the plan
+      const cssish = sel.options.filter((o) => /^#?[0-9a-f]{3,6}$/i.test(o) || /^[\d.]+(px|em|rem|%)?$/.test(o) || /^(raised|inset|outset|groove|ridge|solid|dashed|dotted|none|monospace|serif|sans-serif|cursive|bold|italic|normal)/i.test(o)).length;
+      if (cssish >= Math.ceil(sel.options.length / 2)) continue;
+      if (selectProbes >= SELECT_BUDGET) break;
+      selectProbes++;
       probes.push({
         id: `${id}--select-${slug(alt)}`,
         name: `${screenName(tkey)} — ${sel.selector} = ${alt}`,

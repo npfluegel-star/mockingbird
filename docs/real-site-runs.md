@@ -74,6 +74,28 @@ patterns, recovered field names/types, and conformance numbers.
   40→0px, a table rendering 110 td vs 70). One targeted round converged it. No tool bugs
   this run — the hardening batch held.
 
+## Run 5 — demoblaze.com (API-driven SPA) — hardening run
+
+Demoblaze drives navigation via JS onclick AND loads its product list via AJAX after
+render. It surfaced three real issues; two fixed, one documented:
+
+- **Perf (fixed):** the first explore timed out (>5 min) — `--click-nav` spun a fresh
+  browser context per candidate. Now isolation only when `--auth` protects a session;
+  otherwise reuse the context. Added a per-page candidate cap (6) and a global click
+  budget (24).
+- **Widget-select noise (fixed):** the explorer probed a non-app styling `<select>`
+  (options like `#000`, `0.5`, `raised`), emitting 9 junk probes. Now skips selects whose
+  options are mostly CSS values, with a select-probe budget (6). Fixture unaffected (its
+  status selects are real, kept).
+- **AJAX-loaded nav discovery (open):** click-nav found no product/cart routes because
+  demoblaze fetches `/entries` *after* the page settles, so the click-probe clicks before
+  the product anchors exist. Next fix: have capture/explore wait for content to stabilize
+  (a content-settle beyond networkidle) before reading candidates. Until then, AJAX-late
+  nav targets need hand-seeding.
+
+Net: demoblaze didn't yield a clean full-loop clone (too few real routes auto-discovered
+without the AJAX-settle fix), but it hardened the explorer meaningfully.
+
 ## What the runs together established
 
 - The pipeline generalizes to real third-party sites we didn't design for.
