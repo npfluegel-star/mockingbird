@@ -162,6 +162,8 @@ async function main() {
     if (item.from !== "seed") transitions.push({ from: item.from, to: id });
 
     // discover outgoing routes (hash SPA routes and history/path routes alike)
+    recordSiblings(st.route);
+    for (const link of st.links) recordSiblings(link.routeKey); // populate id-slot cardinality first
     for (const link of st.links) {
       const lk = templateKey(link.routeKey);
       if (!seen.has(lk) && !queuedKey(queue, lk)) queue.push({ path: link.nav, key: lk, from: id });
@@ -304,18 +306,39 @@ async function tryProbe(context, base, steps) {
 }
 
 // ---- helpers ----
-// Collapse a route to its TEMPLATE so instance pages map together: numeric ids,
-// `name_1234` / `foo-12.html` slugs, and `page-N` pagination all become placeholders.
-// Works for both hash routes ("/contact/1") and history paths ("/catalogue/x_99/index.html").
+// Collapse a route to its TEMPLATE so instance pages map together. Two mechanisms:
+//  (1) shape rules — numeric ids, `name_1234` / `foo-12.html` slugs, `page-N` pagination.
+//  (2) frequency — if many discovered links differ ONLY at one path position (e.g.
+//      /author/Albert-Einstein, /author/Jane-Austen, ...), that position is an id slot.
+// (2) catches WORD-slug ids (no digits) that (1) can't. Works for hash and history routes.
+const SIBLING_THRESHOLD = 3;
+const siblings = new Map(); // wildcarded-path -> Set(distinct values seen at that position)
+function normRoute(r) {
+  r = r || "/";
+  return r.length > 1 ? r.replace(/\/+$/, "") : r; // strip trailing slash so /x and /x/ unify
+}
+function recordSiblings(route) {
+  const segs = normRoute(route).split("/");
+  for (let i = 0; i < segs.length; i++) {
+    if (!segs[i]) continue;
+    const key = segs.map((s, j) => (j === i ? "*" : s)).join("/");
+    if (!siblings.has(key)) siblings.set(key, new Set());
+    siblings.get(key).add(segs[i]);
+  }
+}
 function templateKey(route) {
-  const segs = (route || "/").split("/").map((seg) => {
+  const segs = normRoute(route).split("/");
+  const out = segs.map((seg, i) => {
     if (!seg) return seg;
     if (/^\d+$/.test(seg)) return ":id";
     if (/^page-\d+(\.html)?$/.test(seg)) return "page-:n";
-    if (/[-_]\d+(\.\w+)?$/.test(seg)) return ":item"; // slug ending in -123 / _123 (+ optional ext)
+    if (/[-_]\d+(\.\w+)?$/.test(seg)) return ":item";
+    const key = segs.map((s, j) => (j === i ? "*" : s)).join("/");
+    const set = siblings.get(key);
+    if (set && set.size >= SIBLING_THRESHOLD) return ":item"; // high-cardinality id slot
     return seg;
   });
-  return segs.join("/") || "/";
+  return out.join("/") || "/";
 }
 function queuedKey(queue, key) {
   return queue.some((q) => q.key === key);
