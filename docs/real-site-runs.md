@@ -70,13 +70,24 @@ patterns, recovered field names/types, and conformance numbers.
 
 ## Still open (next capabilities)
 
-- **Click-driven navigation discovery** — complement href-based discovery by clicking
-  candidate elements (anchors with `href="#"`, buttons, role=link) and recording the
-  resulting URL/state change. Needed for SPAs that navigate via JS onclick (Swag Labs).
 - **Region-aware visual diff** to localize layout breaks (noted in limitations-plan.md).
+- **Non-URL-changing click discovery** (modals/panels) — v1 click-nav records only
+  navigation that changes the URL (addressable, reproducible).
 
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
   storage state; `explore`/`capture` consume it via `--auth`, `explore` seeds the
   authenticated landing via `--seed`. Proven on Swag Labs (Run 3).
+- **Click-driven navigation discovery** (`explore.js --click-nav`) — for SPAs that
+  navigate via JS onclick (no href). Samples one candidate per component signature
+  (anchors with `href="#"`, role=link/button, onclick, non-form buttons), denylists
+  destructive actions (esp. logout), and clicks each in its OWN auth-seeded throwaway
+  context (so a stray logout/mutation can't corrupt the crawl). If a click lands on a new
+  addressable route, it's enqueued as a normal goto probe. On Swag Labs it auto-mapped
+  `inventory → inventory-item → cart → checkout-step-one` end to end, behind the login,
+  with NO hand-seeded routes — going deeper than the earlier hand-seeded plan.
+  - Two bugs found + fixed during this run: (1) click-probes must be context-isolated or
+    a logout leaks and logs the whole crawl out; (2) the frequency id-slot heuristic must
+    skip the first path segment, else distinct top-level pages (`inventory.html`,
+    `cart.html`, …) wrongly collapse to one `/:item` template.

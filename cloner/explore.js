@@ -18,7 +18,7 @@ import { chromium } from "playwright";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
-  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0, allowMutations: false, allowDelete: false, seed: "/" };
+  const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0, allowMutations: false, allowDelete: false, seed: "/", clickNav: false };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i];
@@ -31,6 +31,7 @@ function parseArgs(argv) {
       a.allowMutations = true;
       a.allowDelete = true;
     } else if (k === "--seed") a.seed = argv[++i];
+    else if (k === "--click-nav") a.clickNav = true;
   }
   return a;
 }
@@ -92,6 +93,35 @@ function pageStateInPage() {
   const actionButtons = [...document.querySelectorAll("button")]
     .filter((b) => !b.closest("form"))
     .map((b) => ({ selector: cssPath(b), text: (b.textContent || "").trim().toLowerCase() }));
+
+  // click-nav candidates: likely-navigational elements that AREN'T standard hrefs (SPAs
+  // that navigate via JS onclick / router). Sampled one-per-component-signature, with a
+  // destructive denylist (esp. logout, to protect an auth session) and a hard cap.
+  const DENY = /\b(logout|log\s?out|sign\s?out|signout|delete|remove|destroy|reset|deactivate)\b/i;
+  const clsOf = (el) => (typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean) : []);
+  const candSignature = (el) => {
+    const c = clsOf(el).sort().join(".");
+    const ch = el.firstElementChild;
+    const chSig = ch ? ch.tagName.toLowerCase() + (clsOf(ch).length ? "." + clsOf(ch).sort().join(".") : "") : "";
+    return el.tagName.toLowerCase() + (c ? "." + c : "") + ">" + chSig;
+  };
+  const candEls = [...document.querySelectorAll('a[href="#"], a:not([href]), a[href^="javascript:"], [role=link], [role=button], [onclick], button:not([type=submit])')]
+    .filter((el) => !el.closest("form")) // form buttons are handled by the form probes
+    .filter((el) => !DENY.test((el.textContent || "") + " " + (el.getAttribute("data-test") || "") + " " + (el.id || "")))
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  const candSeen = new Set();
+  const clickCandidates = [];
+  for (const el of candEls) {
+    const sig = candSignature(el);
+    if (candSeen.has(sig)) continue; // sample one per component signature
+    candSeen.add(sig);
+    clickCandidates.push({ selector: cssPath(el), signature: sig });
+    if (clickCandidates.length >= 12) break; // cap
+  }
+
   const stableSelector = ["[data-testid]", "table tbody tr", ".detail-grid", "form", ".card", "main"].find((s) => document.querySelector(s)) || "body";
 
   function cssPath(el) {
@@ -101,7 +131,7 @@ function pageStateInPage() {
     return el.tagName.toLowerCase();
   }
 
-  return { route, structuralSig, links, hasRows, firstRowId, selects, forms, actionButtons, stableSelector };
+  return { route, structuralSig, links, hasRows, firstRowId, selects, forms, actionButtons, clickCandidates, stableSelector };
 }
 
 // ---- crawl ----
@@ -175,6 +205,21 @@ async function main() {
       const nav = `/#/contact/${st.firstRowId}`;
       const lk = templateKey(`/contact/${st.firstRowId}`);
       if (!seen.has(lk) && !queuedKey(queue, lk)) queue.push({ path: nav, key: lk, from: id });
+    }
+
+    // click-driven navigation discovery (opt-in) — for SPAs that navigate via JS onclick
+    // rather than href. Click each sampled candidate; if it lands on a new addressable
+    // route, enqueue that route as a normal goto probe.
+    if (args.clickNav) {
+      for (const cand of st.clickCandidates) {
+        const r = await probeClick(browser, args.base, item.path, cand.selector, args.auth);
+        if (!r.navigated) continue;
+        const lk = templateKey(r.routeKey);
+        if (!seen.has(lk) && !queuedKey(queue, lk)) {
+          queue.push({ path: r.navPath, key: lk, from: id });
+          transitions.push({ from: id, to: routeId(lk), via: "click", trigger: cand.selector });
+        }
+      }
     }
 
     // interaction: exercise a filter <select> (surfaces a filtered sub-state)
@@ -288,6 +333,37 @@ async function main() {
   }
 }
 
+// click-nav: navigate to `fromPath`, click `selector`, and report if it moved to a new
+// same-origin URL. Runs in its OWN throwaway context (seeded from the auth session) so a
+// stray logout or state-changing click can never corrupt the main crawl's session.
+async function probeClick(browser, base, fromPath, selector, authPath) {
+  const ctx = await browser.newContext({
+    viewport: { width: 1100, height: 900 },
+    deviceScaleFactor: 1,
+    ...(authPath ? { storageState: authPath } : {}),
+  });
+  const page = await ctx.newPage();
+  try {
+    await gotoPath(page, base, fromPath);
+    const before = page.url();
+    await page.click(selector, { timeout: 4000 }).catch(() => {});
+    await page.waitForFunction((u) => location.href !== u, before, { timeout: 3000 }).catch(() => {});
+    await page.waitForLoadState("networkidle").catch(() => {});
+    const after = page.url();
+    if (after === before) return { navigated: false };
+    let u;
+    try {
+      u = new URL(after);
+    } catch {
+      return { navigated: false };
+    }
+    if (u.origin !== new URL(base).origin) return { navigated: false }; // left the origin
+    return { navigated: true, navPath: u.pathname + u.search + u.hash, routeKey: u.hash ? u.hash.replace(/^#/, "") : u.pathname };
+  } finally {
+    await ctx.close();
+  }
+}
+
 // run a candidate probe in a throwaway page; true if its final waitForSelector resolves
 async function tryProbe(context, base, steps) {
   const page = await context.newPage();
@@ -335,9 +411,14 @@ function templateKey(route) {
     if (/^\d+$/.test(seg)) return ":id";
     if (/^page-\d+(\.html)?$/.test(seg)) return "page-:n";
     if (/[-_]\d+(\.\w+)?$/.test(seg)) return ":item";
-    const key = segs.map((s, j) => (j === i ? "*" : s)).join("/");
-    const set = siblings.get(key);
-    if (set && set.size >= SIBLING_THRESHOLD) return ":item"; // high-cardinality id slot
+    // frequency rule: a high-cardinality position is an id slot — but ONLY below the
+    // first path segment (i>=2). Distinct top-level pages (inventory.html, cart.html, …)
+    // share position 1 and must NOT collapse; instance ids live under a collection prefix.
+    if (i >= 2) {
+      const key = segs.map((s, j) => (j === i ? "*" : s)).join("/");
+      const set = siblings.get(key);
+      if (set && set.size >= SIBLING_THRESHOLD) return ":item";
+    }
     return seg;
   });
   return out.join("/") || "/";
