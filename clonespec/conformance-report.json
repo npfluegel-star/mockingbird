@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-26T18:37:59.536Z",
+  "checkedAt": "2026-06-26T18:46:34.819Z",
   "summary": {
     "total": 12,
     "passed": 12,
@@ -1053,7 +1053,7 @@
                 610,
                 23
               ],
-              "ratio": 0.012
+              "ratio": 0.019
             },
             {
               "selector": ".detail-actions",
@@ -1066,16 +1066,6 @@
               "ratio": 0.003
             },
             {
-              "selector": ".container",
-              "rect": [
-                110,
-                74,
-                880,
-                437
-              ],
-              "ratio": 0.001
-            },
-            {
               "selector": ".card",
               "rect": [
                 142,
@@ -1083,7 +1073,7 @@
                 816,
                 307
               ],
-              "ratio": 0.001
+              "ratio": 0.002
             },
             {
               "selector": ".detail-grid",
@@ -1092,6 +1082,16 @@
                 188,
                 814,
                 211
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
               ],
               "ratio": 0.001
             }
@@ -1265,7 +1265,7 @@
                 610,
                 23
               ],
-              "ratio": 0.006
+              "ratio": 0.023
             },
             {
               "selector": ".detail-actions",
@@ -1278,16 +1278,6 @@
               "ratio": 0.003
             },
             {
-              "selector": ".container",
-              "rect": [
-                110,
-                74,
-                880,
-                437
-              ],
-              "ratio": 0.001
-            },
-            {
               "selector": ".card",
               "rect": [
                 142,
@@ -1295,7 +1285,7 @@
                 816,
                 307
               ],
-              "ratio": 0.001
+              "ratio": 0.002
             },
             {
               "selector": ".detail-grid",
@@ -1304,6 +1294,16 @@
                 188,
                 814,
                 211
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
               ],
               "ratio": 0.001
             }

@@ -161,7 +161,7 @@ async function main() {
 
   const seen = new Set(); // route TEMPLATE keys already captured
   let clickProbes = 0; // global click-probe budget (each is a live page load — keep bounded)
-  const CLICK_BUDGET = 24;
+  const CLICK_BUDGET = 16;
   let selectProbes = 0; // cap select-interaction probes (avoid widget-select noise)
   const SELECT_BUDGET = 4;
   const seenStateSigs = new Set(); // structural sigs of non-URL states already captured (modals)
@@ -431,7 +431,9 @@ async function probeClick(browser, context, base, fromPath, selector, authPath, 
     await gotoPath(page, base, fromPath);
     const before = page.url();
     await page.click(selector, { timeout: 4000 }).catch(() => {});
-    await page.waitForFunction((u) => location.href !== u, before, { timeout: 3000 }).catch(() => {});
+    // real navigations change the URL near-instantly; a short wait avoids burning seconds
+    // on modal/no-op clicks (×budget that was the demoblaze timeout).
+    await page.waitForFunction((u) => location.href !== u, before, { timeout: 1200 }).catch(() => {});
     await page.waitForLoadState("networkidle").catch(() => {});
     const after = page.url();
     if (after === before) {

@@ -1,0 +1,7 @@
+[
+  { "name": "the-internet", "base": "https://the-internet.herokuapp.com", "seed": "/", "dimension": "multi-page / login forms", "maxStates": 6 },
+  { "name": "books-toscrape", "base": "https://books.toscrape.com", "seed": "/", "dimension": "static catalog (history routing)", "maxStates": 6 },
+  { "name": "quotes-toscrape", "base": "https://quotes.toscrape.com", "seed": "/", "dimension": "history routing + word-slug ids", "maxStates": 7 },
+  { "name": "quotes-scroll", "base": "https://quotes.toscrape.com", "seed": "/scroll", "scroll": true, "dimension": "infinite scroll / lazy load", "maxStates": 2 },
+  { "name": "demoblaze", "base": "https://www.demoblaze.com", "seed": "/index.html", "clickNav": true, "dimension": "SPA + modals (click-nav)", "maxStates": 4 }
+]

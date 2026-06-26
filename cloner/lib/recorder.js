@@ -125,9 +125,9 @@ export async function settleContent(page, { stableMs = 600, timeoutMs = 6000, in
   let last = null;
   let stableSince = Date.now();
   while (Date.now() < deadline) {
-    const sig = await page
-      .evaluate(() => (document.body ? document.body.innerHTML.length + ":" + document.querySelectorAll("*").length : "0"))
-      .catch(() => null);
+    // key on ELEMENT COUNT, not innerHTML length: a carousel/spinner churns classes & text
+    // (which would reset stability forever), but element count is stable once content loads.
+    const sig = await page.evaluate(() => (document.body ? document.querySelectorAll("*").length : 0)).catch(() => null);
     if (sig === null) return;
     if (sig === last) {
       if (Date.now() - stableSince >= stableMs) return;

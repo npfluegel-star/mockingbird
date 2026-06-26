@@ -110,9 +110,31 @@ without the AJAX-settle fix), but it hardened the explorer meaningfully.
 
 ## Still open (next capabilities)
 
-- **Region-aware visual diff** to localize layout breaks (noted in limitations-plan.md).
-- **Non-URL-changing click discovery** (modals/panels) — v1 click-nav records only
-  navigation that changes the URL (addressable, reproducible).
+- **Auto-discovery of deep multi-step workflows** (wizards/checkout beyond one click) —
+  one-step modal/non-URL state is handled (A1); chained N-step flows are hand-seeded.
+- **Non-modal non-URL state** (tabs/accordions without a dialog role) — A1 targets
+  dialog/modal states; other in-place state changes are future.
+
+## Hardening batch + hard-site capabilities (added after the first campaign)
+
+- **Oracle-integrity guard** — `conform.sh` refuses to grade if the golden/suite changed
+  since emit-spec (a worker can't edit ground truth to pass).
+- **Region-aware visual diff** — per-component bounding-box pixel layer localizes layout
+  breaks the global ratio misses.
+- **DOM entity robustness** — recovers entities from class-less repeated structures.
+- **AJAX content-settle** (`settleContent`) — wait for DOM quiescence after networkidle;
+  SPAs fetch data after networkidle, so this is required to see their content.
+- **Modal / non-URL state discovery** (A1) — a click that changes structure without
+  changing the URL (a dialog opening) becomes a replayable click-path probe. Verified on
+  demoblaze (Log in → `#exampleModal`).
+- **Infinite scroll / lazy load** (A2, `--scroll`) — `scrollToLoad` triggers lazy content.
+  Verified on quotes/scroll: 10 items at first paint → 100 with `--scroll`.
+- **Capability scoreboard** (`cloner/scoreboard.js`) — runs the roster and writes a
+  content-free capability matrix to `docs/capability-matrix.md`.
+- **Explorer robustness** — logged-out detection, form/select probe dedup, index
+  canonicalization, screen-based budget (interaction probes no longer starve route
+  discovery), fragment-nav filter (carousels/tabs aren't routes), widget-select noise
+  filter, click-nav perf (isolate only under `--auth`; per-page + global click budgets).
 
 ## Done since v1
 
