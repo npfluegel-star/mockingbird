@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runProbe } from "../cloner/lib/recorder.js";
 import { runProbeIsolated, orderProbes } from "../cloner/lib/target.js";
-import { structuralDiff, visualDiff, behavioralDiff, styleTokenDiff } from "./lib/diff.js";
+import { structuralDiff, visualDiff, behavioralDiff, styleTokenDiff, regionVisualDiff } from "./lib/diff.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,6 +38,7 @@ function parseArgs(argv) {
     else if (k === "--visual-tolerance") a.visualTolerance = Number(argv[++i]);
     else if (k === "--structural-threshold") a.structuralThreshold = Number(argv[++i]);
     else if (k === "--target-cmd") a.targetCmd = argv[++i];
+    else if (k === "--region-threshold") a.regionThreshold = Number(argv[++i]);
   }
   return a;
 }
@@ -54,6 +55,8 @@ function fixTaskFor(probe, layers) {
       notes.push(`Structure off (Dice ${l.score} < ${l.threshold}). Missing/short elements: ${(l.missing || []).map((m) => `${m.sig}(want ${m.golden}, have ${m.clone})`).join(", ") || "—"}.`);
     if (l.layer === "style-token")
       notes.push(`Styling off: ${(l.mismatches || []).map((m) => `${m.selector} ${m.prop} want ${m.golden} got ${m.clone}`).join("; ")}.`);
+    if (l.layer === "region-visual")
+      notes.push(`Layout broken in region(s): ${(l.worstRegions || []).filter((r) => r.ratio > (l.threshold || 0.5)).map((r) => `${r.selector} @[${r.rect}] ${Math.round(r.ratio * 100)}% off`).join("; ")}.`);
     if (l.layer === "visual")
       notes.push(`Visual off (${Math.round(l.mismatchRatio * 100)}% pixels differ, tol ${l.tolerance * 100}%).${l.sizeMismatch ? ` Size mismatch golden=${l.sizeMismatch.golden} clone=${l.sizeMismatch.clone}.` : ""}`);
     if (l.layer === "behavioral")
@@ -100,14 +103,15 @@ async function main() {
       const styleToken = styleTokenDiff(goldenTree, cloneTree);
       const visual = visualDiff(path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), args.visualTolerance);
       delete visual._diffPng; // keep report JSON-clean
+      const region = regionVisualDiff(goldenTree, path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), { regionThreshold: args.regionThreshold });
       const behavioral = behavioralDiff(goldenNet, cloneNet);
 
-      const layers = [structural, styleToken, visual, behavioral];
+      const layers = [structural, styleToken, visual, region, behavioral];
       const pass = layers.every((l) => l.pass);
       probeReports.push({ id: probe.id, name: probe.name, pass, layers });
       const mark = pass ? "✓" : "✗";
       console.log(
-        `  ${mark} ${probe.id.padEnd(22)} struct ${structural.score} | style ${styleToken.score} | visual ${visual.score} | behav ${behavioral.score}`
+        `  ${mark} ${probe.id.padEnd(22)} struct ${structural.score} | style ${styleToken.score} | visual ${visual.score} | region ${region.score} | behav ${behavioral.score}`
       );
     }
   } finally {

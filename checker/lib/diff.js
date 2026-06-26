@@ -193,6 +193,69 @@ export function styleTokenDiff(goldenTree, cloneTree, opts = {}) {
   };
 }
 
+// ---- region-aware visual: per-component pixel diff to LOCALIZE layout breaks ----
+//
+// The global pixel ratio misses a small component that's grossly wrong (a missing/shifted
+// button is a tiny fraction of the page). Using the bounding-box rects already in
+// tree.json, diff each sizable component region on its own and fail if any single region
+// is egregiously off — and report WHICH region.
+
+function cropRegion(png, x, y, w, h) {
+  const out = new PNG({ width: w, height: h });
+  PNG.bitblt(png, out, x, y, w, h, 0, 0);
+  return out;
+}
+
+export function regionVisualDiff(goldenTree, goldenPath, clonePath, opts = {}) {
+  const threshold = opts.regionThreshold ?? 0.5; // 50% of a region's pixels = a real break, not AA
+  const minArea = opts.minArea ?? 600;
+  if (!fs.existsSync(clonePath)) return { layer: "region-visual", pass: false, score: 0, error: "clone screenshot missing" };
+  const g = PNG.sync.read(fs.readFileSync(goldenPath));
+  const c = PNG.sync.read(fs.readFileSync(clonePath));
+  const W = Math.min(g.width, c.width);
+  const H = Math.min(g.height, c.height);
+
+  const regions = [];
+  const seenRects = new Set();
+  (function walk(n) {
+    const r = n.rect;
+    if (r && r.w >= 20 && r.h >= 12 && r.w * r.h >= minArea && n.classes && n.classes.length) {
+      const x = Math.max(0, r.x);
+      const y = Math.max(0, r.y);
+      const w = Math.min(r.w, W - x);
+      const h = Math.min(r.h, H - y);
+      if (w >= 8 && h >= 8) {
+        const key = `${x},${y},${w},${h}`;
+        if (!seenRects.has(key)) {
+          seenRects.add(key);
+          regions.push({ selector: "." + [...n.classes].sort().join("."), x, y, w, h, area: w * h });
+        }
+      }
+    }
+    for (const ch of n.children || []) walk(ch);
+  })(goldenTree);
+  regions.sort((a, b) => b.area - a.area);
+
+  const scored = [];
+  for (const reg of regions.slice(0, 60)) {
+    const gc = cropRegion(g, reg.x, reg.y, reg.w, reg.h);
+    const cc = cropRegion(c, reg.x, reg.y, reg.w, reg.h);
+    const diff = new PNG({ width: reg.w, height: reg.h });
+    const mism = pixelmatch(gc.data, cc.data, diff.data, reg.w, reg.h, { threshold: 0.1 });
+    scored.push({ selector: reg.selector, rect: [reg.x, reg.y, reg.w, reg.h], ratio: round(mism / (reg.w * reg.h)) });
+  }
+  scored.sort((a, b) => b.ratio - a.ratio);
+  const failing = scored.filter((s) => s.ratio > threshold);
+  return {
+    layer: "region-visual",
+    pass: failing.length === 0,
+    score: round(scored.length ? 1 - scored[0].ratio : 1),
+    threshold,
+    regionsChecked: scored.length,
+    worstRegions: scored.slice(0, 6),
+  };
+}
+
 // ---- behavioral / data: same calls, same status, compatible response shapes ----
 
 function shapeOf(entries) {

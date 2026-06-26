@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-26T16:38:39.283Z",
+  "checkedAt": "2026-06-26T16:41:26.540Z",
   "summary": {
     "total": 12,
     "passed": 12,
@@ -75,6 +75,75 @@
           "sizeMismatch": null
         },
         {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.885,
+          "threshold": 0.5,
+          "regionsChecked": 23,
+          "worstRegions": [
+            {
+              "selector": ".badge.badge-Archived",
+              "rect": [
+                829,
+                432,
+                80,
+                24
+              ],
+              "ratio": 0.115
+            },
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                829,
+                333,
+                55,
+                24
+              ],
+              "ratio": 0.111
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                829,
+                283,
+                64,
+                24
+              ],
+              "ratio": 0.077
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                829,
+                382,
+                64,
+                24
+              ],
+              "ratio": 0.077
+            },
+            {
+              "selector": ".toolbar",
+              "rect": [
+                142,
+                172,
+                816,
+                37
+              ],
+              "ratio": 0.037
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                356,
+                270,
+                237,
+                50
+              ],
+              "ratio": 0.034
+            }
+          ]
+        },
+        {
           "layer": "behavioral",
           "pass": true,
           "score": 1,
@@ -110,6 +179,75 @@
           "mismatchRatio": 0.002,
           "tolerance": 0.02,
           "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.924,
+          "threshold": 0.5,
+          "regionsChecked": 11,
+          "worstRegions": [
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                827,
+                283,
+                55,
+                24
+              ],
+              "ratio": 0.076
+            },
+            {
+              "selector": ".toolbar",
+              "rect": [
+                142,
+                172,
+                816,
+                37
+              ],
+              "ratio": 0.028
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                333,
+                270,
+                261,
+                49
+              ],
+              "ratio": 0.025
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                594,
+                270,
+                217,
+                49
+              ],
+              "ratio": 0.021
+            },
+            {
+              "selector": ".cell-name",
+              "rect": [
+                143,
+                270,
+                190,
+                49
+              ],
+              "ratio": 0.016
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                225,
+                816,
+                95
+              ],
+              "ratio": 0.014
+            }
+          ]
         },
         {
           "layer": "behavioral",
@@ -149,6 +287,75 @@
           "sizeMismatch": null
         },
         {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.787,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                138,
+                41
+              ],
+              "ratio": 0.213
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                317,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.093
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.05
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                558
+              ],
+              "ratio": 0.007
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                688
+              ],
+              "ratio": 0.005
+            },
+            {
+              "selector": ".field",
+              "rect": [
+                167,
+                517,
+                766,
+                123
+              ],
+              "ratio": 0
+            }
+          ]
+        },
+        {
           "layer": "behavioral",
           "pass": true,
           "score": 1,
@@ -184,6 +391,75 @@
           "mismatchRatio": 0.003,
           "tolerance": 0.02,
           "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.787,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                138,
+                41
+              ],
+              "ratio": 0.213
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                317,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.093
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.05
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                558
+              ],
+              "ratio": 0.007
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                688
+              ],
+              "ratio": 0.005
+            },
+            {
+              "selector": ".field",
+              "rect": [
+                167,
+                517,
+                766,
+                123
+              ],
+              "ratio": 0
+            }
+          ]
         },
         {
           "layer": "behavioral",
@@ -223,6 +499,75 @@
           "sizeMismatch": null
         },
         {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.787,
+          "threshold": 0.5,
+          "regionsChecked": 16,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                711,
+                138,
+                41
+              ],
+              "ratio": 0.213
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                317,
+                711,
+                83,
+                41
+              ],
+              "ratio": 0.093
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                711,
+                766,
+                41
+              ],
+              "ratio": 0.05
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                605
+              ],
+              "ratio": 0.006
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                735
+              ],
+              "ratio": 0.005
+            },
+            {
+              "selector": ".field",
+              "rect": [
+                167,
+                564,
+                766,
+                123
+              ],
+              "ratio": 0
+            }
+          ]
+        },
+        {
           "layer": "behavioral",
           "pass": true,
           "score": 1,
@@ -258,6 +603,75 @@
           "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.957,
+          "threshold": 0.5,
+          "regionsChecked": 12,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-danger",
+              "rect": [
+                241,
+                413,
+                79,
+                41
+              ],
+              "ratio": 0.043
+            },
+            {
+              "selector": ".detail-actions",
+              "rect": [
+                143,
+                413,
+                814,
+                65
+              ],
+              "ratio": 0.003
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                307
+              ],
+              "ratio": 0.001
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
+              ],
+              "ratio": 0
+            },
+            {
+              "selector": ".detail-grid",
+              "rect": [
+                143,
+                188,
+                814,
+                211
+              ],
+              "ratio": 0
+            },
+            {
+              "selector": ".topbar",
+              "rect": [
+                0,
+                0,
+                1100,
+                74
+              ],
+              "ratio": 0
+            }
+          ]
         },
         {
           "layer": "behavioral",
@@ -297,6 +711,75 @@
           "sizeMismatch": null
         },
         {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.77,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                134,
+                41
+              ],
+              "ratio": 0.23
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                313,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.091
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.05
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                558
+              ],
+              "ratio": 0.007
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                688
+              ],
+              "ratio": 0.005
+            },
+            {
+              "selector": ".field",
+              "rect": [
+                167,
+                517,
+                766,
+                123
+              ],
+              "ratio": 0
+            }
+          ]
+        },
+        {
           "layer": "behavioral",
           "pass": true,
           "score": 1,
@@ -332,6 +815,75 @@
           "mismatchRatio": 0.003,
           "tolerance": 0.02,
           "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.77,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                134,
+                41
+              ],
+              "ratio": 0.23
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                313,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.091
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.05
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                558
+              ],
+              "ratio": 0.007
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                688
+              ],
+              "ratio": 0.005
+            },
+            {
+              "selector": ".field",
+              "rect": [
+                167,
+                517,
+                766,
+                123
+              ],
+              "ratio": 0
+            }
+          ]
         },
         {
           "layer": "behavioral",
@@ -371,6 +923,75 @@
           "sizeMismatch": null
         },
         {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.77,
+          "threshold": 0.5,
+          "regionsChecked": 16,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                711,
+                134,
+                41
+              ],
+              "ratio": 0.23
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                313,
+                711,
+                83,
+                41
+              ],
+              "ratio": 0.091
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                711,
+                766,
+                41
+              ],
+              "ratio": 0.05
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                605
+              ],
+              "ratio": 0.006
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                735
+              ],
+              "ratio": 0.005
+            },
+            {
+              "selector": ".field",
+              "rect": [
+                167,
+                564,
+                766,
+                123
+              ],
+              "ratio": 0
+            }
+          ]
+        },
+        {
           "layer": "behavioral",
           "pass": true,
           "score": 1,
@@ -406,6 +1027,75 @@
           "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.957,
+          "threshold": 0.5,
+          "regionsChecked": 12,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-danger",
+              "rect": [
+                241,
+                413,
+                79,
+                41
+              ],
+              "ratio": 0.043
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                323,
+                352,
+                610,
+                23
+              ],
+              "ratio": 0.025
+            },
+            {
+              "selector": ".detail-actions",
+              "rect": [
+                143,
+                413,
+                814,
+                65
+              ],
+              "ratio": 0.003
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                307
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".detail-grid",
+              "rect": [
+                143,
+                188,
+                814,
+                211
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
+              ],
+              "ratio": 0.001
+            }
+          ]
         },
         {
           "layer": "behavioral",
@@ -445,6 +1135,75 @@
           "sizeMismatch": null
         },
         {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.887,
+          "threshold": 0.5,
+          "regionsChecked": 19,
+          "worstRegions": [
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                815,
+                333,
+                64,
+                24
+              ],
+              "ratio": 0.113
+            },
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                815,
+                283,
+                55,
+                24
+              ],
+              "ratio": 0.082
+            },
+            {
+              "selector": ".badge.badge-Archived",
+              "rect": [
+                815,
+                382,
+                80,
+                24
+              ],
+              "ratio": 0.071
+            },
+            {
+              "selector": ".toolbar",
+              "rect": [
+                142,
+                172,
+                816,
+                37
+              ],
+              "ratio": 0.037
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                378,
+                369,
+                238,
+                49
+              ],
+              "ratio": 0.028
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                378,
+                270,
+                238,
+                50
+              ],
+              "ratio": 0.026
+            }
+          ]
+        },
+        {
           "layer": "behavioral",
           "pass": true,
           "score": 1,
@@ -480,6 +1239,75 @@
           "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": true,
+          "score": 0.957,
+          "threshold": 0.5,
+          "regionsChecked": 12,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-danger",
+              "rect": [
+                241,
+                413,
+                79,
+                41
+              ],
+              "ratio": 0.043
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                323,
+                352,
+                610,
+                23
+              ],
+              "ratio": 0.024
+            },
+            {
+              "selector": ".detail-actions",
+              "rect": [
+                143,
+                413,
+                814,
+                65
+              ],
+              "ratio": 0.003
+            },
+            {
+              "selector": ".card",
+              "rect": [
+                142,
+                172,
+                816,
+                307
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".detail-grid",
+              "rect": [
+                143,
+                188,
+                814,
+                211
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
+              ],
+              "ratio": 0.001
+            }
+          ]
         },
         {
           "layer": "behavioral",
