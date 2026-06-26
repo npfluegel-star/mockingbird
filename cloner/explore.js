@@ -121,7 +121,7 @@ function pageStateInPage() {
     if (candSeen.has(sig)) continue; // sample one per component signature
     candSeen.add(sig);
     clickCandidates.push({ selector: cssPath(el), signature: sig });
-    if (clickCandidates.length >= 12) break; // cap
+    if (clickCandidates.length >= 6) break; // cap per page (click-probes are expensive on live sites)
   }
 
   const stableSelector = ["[data-testid]", "table tbody tr", ".detail-grid", "form", ".card", "main"].find((s) => document.querySelector(s)) || "body";
@@ -154,6 +154,8 @@ async function main() {
   });
 
   const seen = new Set(); // route TEMPLATE keys already captured
+  let clickProbes = 0; // global click-probe budget (each is a live page load — keep bounded)
+  const CLICK_BUDGET = 24;
   const seenFormSigs = new Set(); // form sigs KNOWN to not surface validation (dedup search boxes)
   const probes = [];
   const transitions = [];
@@ -230,7 +232,9 @@ async function main() {
     // route, enqueue that route as a normal goto probe.
     if (args.clickNav) {
       for (const cand of st.clickCandidates) {
-        const r = await probeClick(browser, args.base, item.path, cand.selector, args.auth);
+        if (clickProbes >= CLICK_BUDGET) break;
+        clickProbes++;
+        const r = await probeClick(browser, context, args.base, item.path, cand.selector, args.auth);
         if (!r.navigated) continue;
         const lk = templateKey(r.routeKey);
         if (!seen.has(lk) && !queuedKey(queue, lk)) {
@@ -363,12 +367,13 @@ async function main() {
 // click-nav: navigate to `fromPath`, click `selector`, and report if it moved to a new
 // same-origin URL. Runs in its OWN throwaway context (seeded from the auth session) so a
 // stray logout or state-changing click can never corrupt the main crawl's session.
-async function probeClick(browser, base, fromPath, selector, authPath) {
-  const ctx = await browser.newContext({
-    viewport: { width: 1100, height: 900 },
-    deviceScaleFactor: 1,
-    ...(authPath ? { storageState: authPath } : {}),
-  });
+async function probeClick(browser, context, base, fromPath, selector, authPath) {
+  // Isolate in a fresh auth-seeded context ONLY when a session must be protected from a
+  // stray logout. Without auth, reuse the main context (a fresh page) — far cheaper on
+  // live sites, which matters because click-probes are page loads.
+  const ctx = authPath
+    ? await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1, storageState: authPath })
+    : context;
   const page = await ctx.newPage();
   try {
     await gotoPath(page, base, fromPath);
@@ -387,7 +392,8 @@ async function probeClick(browser, base, fromPath, selector, authPath) {
     if (u.origin !== new URL(base).origin) return { navigated: false }; // left the origin
     return { navigated: true, navPath: u.pathname + u.search + u.hash, routeKey: u.hash ? u.hash.replace(/^#/, "") : u.pathname };
   } finally {
-    await ctx.close();
+    if (authPath) await ctx.close();
+    else await page.close(); // reused main context — just drop the page
   }
 }
 
