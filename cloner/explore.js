@@ -159,7 +159,7 @@ async function main() {
   let clickProbes = 0; // global click-probe budget (each is a live page load — keep bounded)
   const CLICK_BUDGET = 24;
   let selectProbes = 0; // cap select-interaction probes (avoid widget-select noise)
-  const SELECT_BUDGET = 6;
+  const SELECT_BUDGET = 4;
   const seenFormSigs = new Set(); // form sigs KNOWN to not surface validation (dedup search boxes)
   const probes = [];
   const transitions = [];
@@ -168,7 +168,10 @@ async function main() {
   const seedRouteKey = args.seed.includes("#") ? args.seed.split("#")[1] : args.seed.split("?")[0];
   const queue = [{ path: args.seed, key: templateKey(seedRouteKey), from: "seed" }];
 
-  while (queue.length && probes.length < args.maxStates) {
+  // budget counts distinct SCREENS, not probes — interaction probes (selects/forms) must
+  // not starve real route discovery (demoblaze: junk selects consumed the budget before
+  // the product-detail route was ever visited).
+  while (queue.length && seen.size < args.maxStates) {
     const item = queue.shift();
     // fresh page per visit so each goto is a full load (avoids same-document hash races)
     const page = await context.newPage();
@@ -254,7 +257,9 @@ async function main() {
       if (!alt) continue;
       // skip non-app widget selects (style/color pickers) whose options are CSS values,
       // and cap total select probes so a junk widget can't flood the plan
-      const cssish = sel.options.filter((o) => /^#?[0-9a-f]{3,6}$/i.test(o) || /^[\d.]+(px|em|rem|%)?$/.test(o) || /^(raised|inset|outset|groove|ridge|solid|dashed|dotted|none|monospace|serif|sans-serif|cursive|bold|italic|normal)/i.test(o)).length;
+      const cssish = sel.options.filter(
+        (o) => /^#?[0-9a-f]{3,6}$/i.test(o) || /^[\d.]+(px|em|rem|%)?$/.test(o) || /,/.test(o) || /^(raised|inset|outset|groove|ridge|solid|dashed|dotted|none|monospace|serif|sans-serif|cursive|bold|italic|normal)/i.test(o)
+      ).length;
       if (cssish >= Math.ceil(sel.options.length / 2)) continue;
       if (selectProbes >= SELECT_BUDGET) break;
       selectProbes++;
@@ -400,6 +405,12 @@ async function probeClick(browser, context, base, fromPath, selector, authPath) 
       return { navigated: false };
     }
     if (u.origin !== new URL(base).origin) return { navigated: false }; // left the origin
+    // same path+query, only the fragment changed: a real route only if it's a hash ROUTE
+    // ("#/..."); a bare fragment ("#carousel", "#section") is an in-page anchor/tab/carousel.
+    const b = new URL(before);
+    if (u.pathname === b.pathname && u.search === b.search && !(u.hash && u.hash.startsWith("#/"))) {
+      return { navigated: false };
+    }
     return { navigated: true, navPath: u.pathname + u.search + u.hash, routeKey: u.hash ? u.hash.replace(/^#/, "") : u.pathname };
   } finally {
     if (authPath) await ctx.close();
