@@ -63,7 +63,10 @@ async function main() {
   }
 
   // ---- assemble the spec ----
-  const apiContract = buildApiContract(allNetwork);
+  // drop non-app traffic (static assets, i18n bundles, CDN/analytics/Cloudflare) so they
+  // don't pollute the API contract or get mistaken for data entities (e.g. en.json).
+  const appNetwork = allNetwork.filter((e) => isAppEndpoint(e.url));
+  const apiContract = buildApiContract(appNetwork);
   const apiEntities = buildDataModel(apiContract);
   // when there's no API to recover entities from (static HTML), infer them from repeated
   // component structure in the DOM instead
@@ -160,6 +163,16 @@ function suggestProbe(collection, verb) {
     case "DELETE": return `DELETE ${collection}/:id`;
     default: return `${verb} ${collection}`;
   }
+}
+
+// Is this a real APP API endpoint, vs static assets / i18n bundles / CDN+analytics infra?
+function isAppEndpoint(urlPath) {
+  const p = (urlPath || "").split("?")[0];
+  if (/^\/cdn-cgi\//i.test(p)) return false; // Cloudflare / CDN infrastructure
+  if (/\/(assets|i18n|locales?|static)\//i.test(p)) return false; // bundles, translations
+  if (/\.(js|mjs|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|map)$/i.test(p)) return false; // asset files
+  if (/\/(rum|analytics|telemetry|beacon|collect|pixel|gtag|gtm)(\/|$)/i.test(p)) return false; // analytics
+  return true;
 }
 
 function buildCoverage(apiContract, screens) {
