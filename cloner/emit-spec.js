@@ -207,6 +207,11 @@ function fieldFor(n) {
   if (/(title|name|heading)/.test(cls)) return { name: "title", type: "text" };
   if ((n.tag === "h1" || n.tag === "h2" || n.tag === "h3") && n.text) return { name: "title", type: "text" };
   if (n.tag === "a" && n.text) return { name: "title", type: "text" };
+  // generic fallback: a text-bearing cell/leaf (so class-less rows still yield fields)
+  if (n.text && ["td", "span", "p", "li", "dd", "div"].includes(n.tag)) {
+    const tok = (n.classes || []).map((c) => c.split(/[-_]/)[0]).find((t) => t && !GENERIC_CLASS.test(t));
+    return { name: tok || n.tag, type: "text" };
+  }
   return null;
 }
 function extractFields(item) {
@@ -228,6 +233,10 @@ function entityName(node) {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 function inferEntitiesFromDom(trees) {
+  const candidates = [];
+
+  // Path 1: class-bearing components repeated anywhere (e.g. 20× article.product_pod,
+  // each inside its own wrapper so they aren't siblings) — global selector grouping.
   const bySelector = new Map();
   for (const tree of trees)
     (function walk(n) {
@@ -236,23 +245,51 @@ function inferEntitiesFromDom(trees) {
       bySelector.get(s).push(n);
       for (const c of n.children || []) walk(c);
     })(tree);
-
-  const candidates = [];
   for (const [sel, nodes] of bySelector) {
     if (nodes.length < 3) continue;
     const rep = nodes[0];
     if (!isSemantic(rep) || !(rep.children && rep.children.length)) continue;
-    candidates.push({ sel, count: nodes.length, rep });
+    candidates.push({ source: `DOM: ${nodes.length}× ${sel}`, count: nodes.length, rep });
   }
+
+  // Path 2: CLASS-LESS repeated siblings under a common parent (e.g. tbody > tr rows,
+  // ul > li) — these have no semantic class but are a real collection.
+  for (const tree of trees)
+    (function walk(parent) {
+      const groups = new Map();
+      for (const ch of parent.children || []) {
+        const sig = ch.tag + "|" + (ch.classes || []).slice().sort().join(".");
+        if (!groups.has(sig)) groups.set(sig, []);
+        groups.get(sig).push(ch);
+      }
+      for (const members of groups.values()) {
+        const rep = members[0];
+        if (members.length >= 3 && !isSemantic(rep) && rep.children && rep.children.length) {
+          candidates.push({ source: `DOM siblings: ${members.length}× ${parent.tag}>${rep.tag}`, count: members.length, rep, classless: true });
+        }
+      }
+      for (const ch of parent.children || []) walk(ch);
+    })(tree);
+
   candidates.sort((a, b) => b.count - a.count);
 
   const entities = [];
-  for (const cand of candidates.slice(0, 2)) {
+  const seenNames = new Set();
+  for (const cand of candidates) {
     const fields = extractFields(cand.rep);
     if (fields.length < 2) continue;
-    entities.push({ name: entityName(cand.rep), sources: [`DOM: ${cand.count}× ${cand.sel}`], fields });
+    const name = cand.classless && !isSemantic(cand.rep) ? rowName(cand.rep) : entityName(cand.rep);
+    if (seenNames.has(name)) continue;
+    seenNames.add(name);
+    entities.push({ name, sources: [cand.source], fields });
+    if (entities.length >= 2) break; // the most-repeated component ranks first; cap noise
   }
   return entities;
+}
+function rowName(node) {
+  if (node.tag === "tr") return "Row";
+  if (node.tag === "li") return "Item";
+  return node.tag.charAt(0).toUpperCase() + node.tag.slice(1);
 }
 
 function buildBrief(spec, stylesheet) {
