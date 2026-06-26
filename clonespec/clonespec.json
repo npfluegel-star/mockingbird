@@ -315,6 +315,7 @@
       }
     }
   ],
+  "entitySource": "api",
   "designTokens": {
     "colors": [
       {

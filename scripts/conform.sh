@@ -16,6 +16,13 @@ if [ ! -f "$ROOT/clone/server.js" ]; then
   exit 2
 fi
 
+# oracle-integrity gate: refuse to grade if the golden capture or suite was edited since
+# emit-spec (a worker must not tamper with ground truth to pass).
+node "$ROOT/checker/verify-oracle.js" \
+  --suite "$ROOT/clonespec/conformance-suite.json" \
+  --golden "$ROOT/captures/original" \
+  --manifest "$ROOT/clonespec/oracle-manifest.json" || { echo "conform: oracle integrity check failed — not grading" >&2; exit 3; }
+
 # start the clone
 PORT="$PORT" node "$ROOT/clone/server.js" > "$ROOT/clone.run.log" 2>&1 &
 CLONE_PID=$!

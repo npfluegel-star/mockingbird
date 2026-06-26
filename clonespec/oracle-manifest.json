@@ -1,0 +1,6 @@
+{
+  "suiteHash": "f63b9c8090d0b086b15980db651a2c0ba52e735399cd2e44a516e312cfcf8607",
+  "goldenHash": "88bf0da0e715fc1f64c4c542432e6dfb0b4cf7ead0a79d3b8ad475efd9a3196c",
+  "goldenDir": "../captures/original",
+  "note": "verified by checker/verify-oracle.js before grading"
+}

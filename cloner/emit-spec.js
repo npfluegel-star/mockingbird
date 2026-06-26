@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildApiContract, buildDataModel, renderType } from "./lib/infer.js";
 import { recoverStylesheet, recoverDesignTokens, pruneTree } from "./lib/styles.js";
+import { computeOracleHashes } from "./lib/oracle.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -128,6 +129,11 @@ async function main() {
     await fs.copyFile(path.join(args.capture, s.id, "screenshot.png"), path.join(args.out, "reference", `${s.id}.png`));
   }
   await fs.writeFile(path.join(args.out, "SPEC.md"), buildBrief(cloneSpec, stylesheet));
+
+  // oracle integrity manifest: hashes of the golden + suite so conform.sh can refuse to
+  // grade if ground truth is edited after the fact (a worker must not tamper to pass).
+  const oracle = computeOracleHashes(path.join(args.out, "conformance-suite.json"), args.capture);
+  await fs.writeFile(path.join(args.out, "oracle-manifest.json"), JSON.stringify({ ...oracle, goldenDir: args.capture, note: "verified by checker/verify-oracle.js before grading" }, null, 2));
 
   console.log(`CloneSpec emitted -> ${args.out}`);
   console.log(`  screens:      ${cloneSpec.screens.length}`);
