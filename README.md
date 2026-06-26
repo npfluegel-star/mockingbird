@@ -67,6 +67,16 @@ are tagged `mutates:true` and run against a **fresh, isolated target** per probe
 - **M0** capture harness · **M1** CloneSpec emitter · **M2** cub handoff ·
   **M3** Conformance Checker · **M4** close the loop (the thesis).
 
+## Status & docs
+
+Proven end-to-end on real sites up to a Cloudflare-protected Angular SPA + REST API.
+- `docs/real-site-runs.md` — per-site runs (methodology + numbers, content-free).
+- `docs/capability-matrix.md` — auto-generated capability scoreboard (`node cloner/scoreboard.js`).
+- `docs/roadmap.md` — next phases (more sites → first-class *creation* → premium software).
+
+The fixture is the regression anchor: `bash scripts/conform.sh` ⇒ 12/12 across all five
+layers + the oracle-integrity gate.
+
 ## Quick start (fixture)
 
 ```
