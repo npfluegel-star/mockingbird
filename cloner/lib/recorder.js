@@ -117,6 +117,28 @@ async function applyStep(page, baseURL, step) {
   }
 }
 
+// Wait for the DOM to go quiescent AFTER networkidle — SPAs often fire their data fetch
+// just after networkidle settles, leaving an empty shell. Polls a cheap DOM size
+// signature until it's stable for `stableMs`, capped at `timeoutMs`.
+export async function settleContent(page, { stableMs = 600, timeoutMs = 6000, interval = 200 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  let last = null;
+  let stableSince = Date.now();
+  while (Date.now() < deadline) {
+    const sig = await page
+      .evaluate(() => (document.body ? document.body.innerHTML.length + ":" + document.querySelectorAll("*").length : "0"))
+      .catch(() => null);
+    if (sig === null) return;
+    if (sig === last) {
+      if (Date.now() - stableSince >= stableMs) return;
+    } else {
+      last = sig;
+      stableSince = Date.now();
+    }
+    await page.waitForTimeout(interval).catch(() => {});
+  }
+}
+
 // Runs one probe end to end and writes artifacts under <outDir>/<probe.id>/.
 export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
   const page = await context.newPage();
@@ -131,8 +153,9 @@ export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
       await applyStep(page, baseURL, step);
       if (opts.throttleMs) await page.waitForTimeout(opts.throttleMs);
     }
-    // let any final XHR settle
+    // let any final XHR settle, then wait for async-loaded content to stabilize
     await page.waitForLoadState("networkidle").catch(() => {});
+    await settleContent(page, { stableMs: opts.settleStableMs, timeoutMs: opts.settleTimeoutMs });
 
     const domHtml = await page.content();
     const tree = await page.evaluate(buildDomTreeInPage, STYLE_PROPS);

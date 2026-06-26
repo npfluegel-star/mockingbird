@@ -14,6 +14,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { settleContent } from "./lib/recorder.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -142,6 +143,7 @@ async function gotoPath(page, base, p) {
   const url = base.replace(/\/$/, "") + (p.startsWith("#") ? "/" + p : p);
   await page.goto(url, { waitUntil: "networkidle" }).catch(() => {});
   await page.waitForLoadState("networkidle").catch(() => {});
+  await settleContent(page); // wait for async-loaded content (SPAs fetch after networkidle)
 }
 
 async function main() {
