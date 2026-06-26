@@ -67,6 +67,9 @@ function pageStateInPage() {
       try {
         const u = new URL(a.getAttribute("href"), location.href);
         if (u.origin !== location.origin) return null;
+        // skip bare-fragment in-page anchors (#section, #carousel tabs) — not routes;
+        // hash ROUTES ("#/...") and real path links are kept.
+        if (u.hash && !u.hash.startsWith("#/") && u.pathname === location.pathname && u.search === location.search) return null;
         return { nav: u.pathname + u.search + u.hash, routeKey: u.hash ? u.hash.replace(/^#/, "") : u.pathname };
       } catch {
         return null;

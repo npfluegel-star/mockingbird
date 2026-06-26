@@ -96,6 +96,16 @@ render. It surfaced three real issues; two fixed, one documented:
 Net: demoblaze didn't yield a clean full-loop clone (too few real routes auto-discovered
 without the AJAX-settle fix), but it hardened the explorer meaningfully.
 
+**Run 5b — demoblaze resolved (after the hard-site fixes).** With content-settle,
+screen-based budget (interaction probes no longer starve routes), and A1 modals, demoblaze
+now auto-discovers the **product detail** (`prod.html`) and **cart**, and captures the
+login/contact **modal** as a click-path probe (`screen-root--modal--examplemodal`). Two
+residual noises were trimmed: a bare-fragment href (`#carouselExampleIndicators`) was being
+treated as a route — now filtered in href discovery too (not just click-nav); and a
+non-app styling `<select>` still leaks a couple of probes (bounded by the select budget).
+The full click-nav crawl is slow on this heavy SPA (the scoreboard logs it TIMEOUT at 150s;
+it completes with a larger budget).
+
 ## What the runs together established
 
 - The pipeline generalizes to real third-party sites we didn't design for.
