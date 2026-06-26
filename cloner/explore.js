@@ -84,11 +84,13 @@ function pageStateInPage() {
     selector: f.id ? "#" + f.id : "form",
     textInputs: [...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=submit]), textarea')].map((i) => cssPath(i)),
     emailInputs: [...f.querySelectorAll('input[type=email], input[name*=email], input[id*=email]')].map((i) => cssPath(i)),
+    isLogin: !!f.querySelector("input[type=password]"), // login forms belong to login.js
     submit: (() => {
       const b = f.querySelector('button[type=submit], button:not([type]), input[type=submit]');
       return b ? cssPath(b) : null;
     })(),
   }));
+  const hasPassword = !!document.querySelector("input[type=password]"); // logged-out signal
   // action buttons OUTSIDE forms (e.g. a detail-screen Delete button), with their text
   const actionButtons = [...document.querySelectorAll("button")]
     .filter((b) => !b.closest("form"))
@@ -131,7 +133,7 @@ function pageStateInPage() {
     return el.tagName.toLowerCase();
   }
 
-  return { route, structuralSig, links, hasRows, firstRowId, selects, forms, actionButtons, clickCandidates, stableSelector };
+  return { route, structuralSig, links, hasRows, firstRowId, selects, forms, actionButtons, clickCandidates, hasPassword, stableSelector };
 }
 
 // ---- crawl ----
@@ -152,6 +154,7 @@ async function main() {
   });
 
   const seen = new Set(); // route TEMPLATE keys already captured
+  const seenFormSigs = new Set(); // form sigs KNOWN to not surface validation (dedup search boxes)
   const probes = [];
   const transitions = [];
   const skipped = [];
@@ -175,6 +178,21 @@ async function main() {
     } finally {
       // page closed after we extract state below (kept open until evaluate done)
     }
+    // H1: stale/invalid auth session — if we expected to be logged in but landed on a
+    // login form, fail loudly (seed) or skip (mid-crawl) rather than capturing junk.
+    if (args.auth && st.hasPassword) {
+      await page.close();
+      if (item.from === "seed") {
+        await context.close();
+        await browser.close();
+        console.error(`\n✗ session invalid: seeded ${item.path} but landed on a login form (route ${st.route}).`);
+        console.error(`  The auth session is missing or expired — re-run login.js to refresh it, then retry.`);
+        process.exit(2);
+      }
+      skipped.push({ path: item.path, reason: `landed on a login form (session may have dropped) — skipped` });
+      continue;
+    }
+
     // dedup by route TEMPLATE so instance pages (1000 book details, page-2..N) collapse
     const tkey = templateKey(st.route);
     if (seen.has(tkey)) {
@@ -242,6 +260,12 @@ async function main() {
     // interaction: submit a form with INVALID data to surface server validation (no mutation)
     for (const form of st.forms) {
       if (!form.submit) continue;
+      if (form.isLogin) continue; // login forms belong to login.js, not validation probes
+      // skip a form we've ALREADY found doesn't surface validation (e.g. a site-wide
+      // search box repeated on every page) — but keep probing distinct forms that DO
+      // validate, even if structurally identical (e.g. new vs edit submit to POST vs PUT).
+      const formSig = form.selector + "|" + form.textInputs.concat(form.emailInputs).sort().join(",");
+      if (seenFormSigs.has(formSig)) continue;
       const steps = [
         { action: "goto", path: item.path },
         { action: "waitForSelector", selector: form.selector },
@@ -253,7 +277,10 @@ async function main() {
       // verify the probe actually reaches a validation state before committing it
       const ok = await tryProbe(context, args.base, steps);
       if (ok) probes.push({ id: `${id}--validation`, name: `${screenName(tkey)} — validation errors`, _discovery: { via: id, kind: "form-validation" }, steps });
-      else skipped.push({ path: item.path, reason: "form submit did not surface a visible validation state" });
+      else {
+        seenFormSigs.add(formSig); // remember it doesn't validate, so we don't re-attempt it per page
+        skipped.push({ path: item.path, reason: `form ${form.selector} did not surface validation — won't re-probe it` });
+      }
     }
 
     // safe MUTATION probes (opt-in). These create/update/delete, so they are tagged
@@ -261,7 +288,7 @@ async function main() {
     // live-verified here (that would pollute the shared exploration server).
     if (args.allowMutations) {
       for (const form of st.forms) {
-        if (!form.submit) continue;
+        if (!form.submit || form.isLogin) continue; // never auto-submit a login form as a mutation
         const isEdit = /(:id|\/\d+|edit)/.test(tkey);
         const emailSet = new Set(form.emailInputs);
         const fills = [];
@@ -393,7 +420,9 @@ const SIBLING_THRESHOLD = 3;
 const siblings = new Map(); // wildcarded-path -> Set(distinct values seen at that position)
 function normRoute(r) {
   r = r || "/";
-  return r.length > 1 ? r.replace(/\/+$/, "") : r; // strip trailing slash so /x and /x/ unify
+  r = r.replace(/\/index\.html?$/i, "/"); // /foo/index.html and /index.html -> directory route
+  if (r.length > 1) r = r.replace(/\/+$/, ""); // strip trailing slash so /x and /x/ unify
+  return r || "/";
 }
 function recordSiblings(route) {
   const segs = normRoute(route).split("/");

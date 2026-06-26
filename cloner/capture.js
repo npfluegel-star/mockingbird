@@ -53,6 +53,25 @@ async function main() {
     deviceScaleFactor: 1,
     ...(args.auth ? { storageState: args.auth } : {}),
   });
+  // H1: if an auth session is supplied, verify it's still valid before capturing — a
+  // stale/expired session would otherwise capture login pages as if they were the app.
+  if (args.auth) {
+    const first = plan.probes.find((p) => p.steps?.some((s) => s.action === "goto")) || plan.probes[0];
+    const gotoStep = first?.steps.find((s) => s.action === "goto");
+    const probePath = gotoStep ? (gotoStep.path.startsWith("#") ? "/" + gotoStep.path : gotoStep.path) : "/";
+    const checkPage = await context.newPage();
+    await checkPage.goto(baseURL + probePath, { waitUntil: "networkidle" }).catch(() => {});
+    const loggedOut = await checkPage.evaluate(() => !!document.querySelector("input[type=password]")).catch(() => false);
+    await checkPage.close();
+    if (loggedOut) {
+      await context.close();
+      await browser.close();
+      console.error(`\n✗ session invalid: ${baseURL}${probePath} shows a login form — the auth session is missing or expired.`);
+      console.error(`  Re-run login.js to refresh the session, then retry the capture.`);
+      process.exit(2);
+    }
+  }
+
   const results = [];
   try {
     // read-only probes first (shared server), then mutating ones (isolated)
