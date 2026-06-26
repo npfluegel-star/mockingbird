@@ -139,6 +139,26 @@ export async function settleContent(page, { stableMs = 600, timeoutMs = 6000, in
   }
 }
 
+// Trigger lazy/infinite-scroll loading: scroll to the bottom in steps until the page
+// height stops growing (bounded), then return to the top for a stable full-page snapshot
+// and consistent element rects.
+export async function scrollToLoad(page, { maxScrolls = 12, settleMs = 400 } = {}) {
+  let lastHeight = 0;
+  for (let i = 0; i < maxScrolls; i++) {
+    const h = await page
+      .evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
+        return document.body.scrollHeight;
+      })
+      .catch(() => null);
+    if (h === null) return;
+    await page.waitForTimeout(settleMs).catch(() => {});
+    if (h === lastHeight) break; // height stopped growing — all content loaded
+    lastHeight = h;
+  }
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+}
+
 // Runs one probe end to end and writes artifacts under <outDir>/<probe.id>/.
 export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
   const page = await context.newPage();
@@ -155,6 +175,7 @@ export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
     }
     // let any final XHR settle, then wait for async-loaded content to stabilize
     await page.waitForLoadState("networkidle").catch(() => {});
+    if (opts.scroll) await scrollToLoad(page); // trigger lazy/infinite-scroll loading
     await settleContent(page, { stableMs: opts.settleStableMs, timeoutMs: opts.settleTimeoutMs });
 
     const domHtml = await page.content();

@@ -26,6 +26,7 @@ function parseArgs(argv) {
     else if (a === "--throttle") args.throttle = Number(argv[++i]) || 0;
     else if (a === "--target-cmd") args.targetCmd = argv[++i];
     else if (a === "--auth") args.auth = argv[++i];
+    else if (a === "--scroll") args.scroll = true;
     else if (a === "--help" || a === "-h") {
       console.log("usage: capture.js --plan <file> [--base <url>] [--out <dir>] [--label <name>] [--throttle <ms>] [--target-cmd <cmd>]");
       process.exit(0);
@@ -79,8 +80,8 @@ async function main() {
       const isolated = probe.mutates && args.targetCmd;
       process.stdout.write(`  • ${probe.id}${probe.mutates ? " [mutates]" : ""} … `);
       const r = isolated
-        ? await runProbeIsolated(context, args.targetCmd, probe, runDir, { throttleMs: args.throttle })
-        : await runProbe(context, baseURL, probe, runDir, { throttleMs: args.throttle });
+        ? await runProbeIsolated(context, args.targetCmd, probe, runDir, { throttleMs: args.throttle, scroll: args.scroll })
+        : await runProbe(context, baseURL, probe, runDir, { throttleMs: args.throttle, scroll: args.scroll });
       results.push(r);
       console.log(r.ok ? `ok (${r.requests} req)${isolated ? " [fresh target]" : ""}` : `FAIL: ${r.error}`);
     }

@@ -14,9 +14,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { settleContent } from "./lib/recorder.js";
+import { settleContent, scrollToLoad } from "./lib/recorder.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+let scrollMode = false; // set from --scroll; trigger lazy/infinite-scroll loading on each visit
 
 function parseArgs(argv) {
   const a = { base: "http://localhost:4173", out: path.join(__dirname, "plans", "auto.json"), auth: null, maxStates: 25, throttle: 0, allowMutations: false, allowDelete: false, seed: "/", clickNav: false };
@@ -33,6 +34,7 @@ function parseArgs(argv) {
       a.allowDelete = true;
     } else if (k === "--seed") a.seed = argv[++i];
     else if (k === "--click-nav") a.clickNav = true;
+    else if (k === "--scroll") a.scroll = true;
   }
   return a;
 }
@@ -144,10 +146,12 @@ async function gotoPath(page, base, p) {
   await page.goto(url, { waitUntil: "networkidle" }).catch(() => {});
   await page.waitForLoadState("networkidle").catch(() => {});
   await settleContent(page); // wait for async-loaded content (SPAs fetch after networkidle)
+  if (scrollMode) await scrollToLoad(page); // trigger lazy/infinite-scroll loading
 }
 
 async function main() {
   const args = parseArgs(process.argv);
+  scrollMode = !!args.scroll;
   const browser = await chromium.launch();
   const context = await browser.newContext({
     viewport: { width: 1100, height: 900 },
@@ -160,6 +164,7 @@ async function main() {
   const CLICK_BUDGET = 24;
   let selectProbes = 0; // cap select-interaction probes (avoid widget-select noise)
   const SELECT_BUDGET = 4;
+  const seenStateSigs = new Set(); // structural sigs of non-URL states already captured (modals)
   const seenFormSigs = new Set(); // form sigs KNOWN to not surface validation (dedup search boxes)
   const probes = [];
   const transitions = [];
@@ -241,12 +246,27 @@ async function main() {
       for (const cand of st.clickCandidates) {
         if (clickProbes >= CLICK_BUDGET) break;
         clickProbes++;
-        const r = await probeClick(browser, context, args.base, item.path, cand.selector, args.auth);
-        if (!r.navigated) continue;
-        const lk = templateKey(r.routeKey);
-        if (!seen.has(lk) && !queuedKey(queue, lk)) {
-          queue.push({ path: r.navPath, key: lk, from: id });
-          transitions.push({ from: id, to: routeId(lk), via: "click", trigger: cand.selector });
+        const r = await probeClick(browser, context, args.base, item.path, cand.selector, args.auth, st.structuralSig);
+        if (r.navigated) {
+          const lk = templateKey(r.routeKey);
+          if (!seen.has(lk) && !queuedKey(queue, lk)) {
+            queue.push({ path: r.navPath, key: lk, from: id });
+            transitions.push({ from: id, to: routeId(lk), via: "click", trigger: cand.selector });
+          }
+        } else if (r.stateChanged && r.appeared && !seenStateSigs.has(r.sig)) {
+          // non-URL state (a modal/dialog) — capture it as a replayable click-path probe
+          seenStateSigs.add(r.sig);
+          probes.push({
+            id: `${id}--modal-${slug(r.appeared)}`,
+            name: `${screenName(tkey)} — modal ${r.appeared}`,
+            _discovery: { via: id, kind: "modal" },
+            steps: [
+              { action: "goto", path: item.path },
+              { action: "click", selector: cand.selector },
+              { action: "waitForSelector", selector: r.appeared },
+            ],
+          });
+          transitions.push({ from: id, to: `${id}--modal`, via: "click-state", trigger: cand.selector });
         }
       }
     }
@@ -379,10 +399,27 @@ async function main() {
   }
 }
 
+// Structural skeleton hash of the live DOM (tag + sorted classes), used to detect a
+// non-URL state change (e.g. a modal opening) — mirrors the sig in pageStateInPage.
+function structuralSigInPage() {
+  const parts = [];
+  const SKIP = new Set(["SCRIPT", "STYLE", "LINK", "META", "HEAD"]);
+  (function walk(el) {
+    if (SKIP.has(el.tagName)) return;
+    const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean).sort().join(".") : "";
+    parts.push(el.tagName.toLowerCase() + (cls ? "." + cls : ""));
+    for (const c of el.children) walk(c);
+  })(document.body);
+  let h = 5381;
+  const s = parts.join(">");
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 // click-nav: navigate to `fromPath`, click `selector`, and report if it moved to a new
-// same-origin URL. Runs in its OWN throwaway context (seeded from the auth session) so a
-// stray logout or state-changing click can never corrupt the main crawl's session.
-async function probeClick(browser, context, base, fromPath, selector, authPath) {
+// same-origin URL (or opened a modal/dialog). Runs in its OWN throwaway context (seeded
+// from the auth session) so a stray logout or state-changing click can't corrupt the crawl.
+async function probeClick(browser, context, base, fromPath, selector, authPath, beforeSig) {
   // Isolate in a fresh auth-seeded context ONLY when a session must be protected from a
   // stray logout. Without auth, reuse the main context (a fresh page) — far cheaper on
   // live sites, which matters because click-probes are page loads.
@@ -397,7 +434,21 @@ async function probeClick(browser, context, base, fromPath, selector, authPath) 
     await page.waitForFunction((u) => location.href !== u, before, { timeout: 3000 }).catch(() => {});
     await page.waitForLoadState("networkidle").catch(() => {});
     const after = page.url();
-    if (after === before) return { navigated: false };
+    if (after === before) {
+      // no URL change — detect a non-URL STATE change (a modal/dialog opening)
+      const appeared = await page
+        .evaluate(() => {
+          const m = document.querySelector('[role=dialog], .modal.show, .modal.in, .modal[style*="display: block"], .modal[style*="display:block"]');
+          if (!m) return null;
+          if (m.id) return "#" + m.id;
+          return typeof m.className === "string" && m.className.trim() ? "." + m.className.split(/\s+/).filter(Boolean).join(".") : "[role=dialog]";
+        })
+        .catch(() => null);
+      if (!appeared) return { navigated: false };
+      const sig = await page.evaluate(structuralSigInPage).catch(() => null);
+      if (sig && sig !== beforeSig) return { navigated: false, stateChanged: true, sig, appeared };
+      return { navigated: false };
+    }
     let u;
     try {
       u = new URL(after);

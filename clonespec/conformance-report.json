@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-26T17:46:41.926Z",
+  "checkedAt": "2026-06-26T18:37:59.536Z",
   "summary": {
     "total": 12,
     "passed": 12,
@@ -1053,7 +1053,7 @@
                 610,
                 23
               ],
-              "ratio": 0.016
+              "ratio": 0.012
             },
             {
               "selector": ".detail-actions",
@@ -1235,8 +1235,8 @@
         {
           "layer": "visual",
           "pass": true,
-          "score": 0.999,
-          "mismatchRatio": 0.001,
+          "score": 1,
+          "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
         },
@@ -1265,7 +1265,7 @@
                 610,
                 23
               ],
-              "ratio": 0.026
+              "ratio": 0.006
             },
             {
               "selector": ".detail-actions",
@@ -1278,6 +1278,16 @@
               "ratio": 0.003
             },
             {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
+              ],
+              "ratio": 0.001
+            },
+            {
               "selector": ".card",
               "rect": [
                 142,
@@ -1285,7 +1295,7 @@
                 816,
                 307
               ],
-              "ratio": 0.002
+              "ratio": 0.001
             },
             {
               "selector": ".detail-grid",
@@ -1294,16 +1304,6 @@
                 188,
                 814,
                 211
-              ],
-              "ratio": 0.002
-            },
-            {
-              "selector": ".container",
-              "rect": [
-                110,
-                74,
-                880,
-                437
               ],
               "ratio": 0.001
             }
