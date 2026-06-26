@@ -56,6 +56,24 @@ patterns, recovered field names/types, and conformance numbers.
   elements, observe the URL/state change, record the transition) to complement
   href-based discovery.
 
+## Run 4 — the-internet.herokuapp.com (multi-page demo site; login auto-detect)
+
+- **login.js auto-detection validated:** run with NO explicit selectors, it located the
+  username/password/submit fields on its own and logged into the secure area.
+- **Explorer on a many-route site:** auto-discovered 6 route templates (home + 5 example
+  pages), honestly reporting 41 paths left unexplored at the budget. Captured cleanly,
+  including an HTTP-Basic-Auth page (its 401 state).
+- **Full loop (built every site):** cub built a 6-route clone from the spec only
+  (placeholder content). Converged to **structural 1.0, style-token 1.0, behavioral 1.0
+  on all 6**; visual 0.93–1.0 and region 0.36–1.0 diverge by design (regenerated content;
+  the complex table page diverges most). entitySource: dom (Row entity via the new
+  class-less sibling path).
+- **Process win:** independent re-grade caught the worker's initial "all pass" over-claim;
+  the **oracle-integrity guard verified the golden was untouched** ("oracle intact"), so
+  the residuals were genuine clone gaps (a/img line-height 25.6→16px, ul padding-left
+  40→0px, a table rendering 110 td vs 70). One targeted round converged it. No tool bugs
+  this run — the hardening batch held.
+
 ## What the runs together established
 
 - The pipeline generalizes to real third-party sites we didn't design for.
