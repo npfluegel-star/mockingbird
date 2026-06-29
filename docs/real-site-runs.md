@@ -252,6 +252,40 @@ was fixed under unit test — so the batch left the pipeline measurably better.
 - **Auth-walled apps** (the real notes app) — many app targets need login; the `login.js` +
   `--auth` path exists but wasn't wired for this batch.
 
+## Run 9 — batch 3 (tables / Bootstrap / scale), more flywheel fixes (2026-06-29)
+
+Batch 3 targeted server-rendered, framework-free pages (no SPA-routing noise) to surface
+pure CSS/structure gaps: a Bootstrap album example, datatables.net, and Hacker News.
+
+| Site | structural | style-token | behavioral | signal |
+|---|---|---|---|---|
+| **Bootstrap album** (the seed page) | **0.987** | 0.97 (→ 15 real misses) | 1.0 | clean card grid; SVG-noise fix below |
+| Bootstrap docs pages (crawled) | 0.60–0.83 | 0.96 | 1.0 | sprawling docs DOMs don't one-shot |
+| **datatables.net** | — | — | — | **2449 rules → 1.6MB brief** (scale, below) |
+| **Hacker News** | root **0.111** | 0.95 | 1.0 | nested table-soup under-built (below) |
+
+**Fixes shipped (each unit-tested):**
+1. **SVG-noise exclusion** — `<svg>`/`<use>`/`<path>`… inherit typography + box props but render
+   no text and aren't box-laid-out; the grader now skips those props for SVG-namespace tags
+   (keeps `color`, which drives `currentColor` fill). Bootstrap album's misses dropped to a
+   genuine font-inheritance residue.
+2. **`/ads/` + Carbon/BuySellAds filter** — getbootstrap fires `/ads/viewable/x/…` ad-viewability
+   beacons; added the `/ads/` path pattern + buysellads/carbonads/adzerk hosts. bootstrap
+   endpoints 5 → 0.
+3. **Brief CSS budgeting** — datatables recovered 2449 rules → a 1.6MB brief no agent can
+   one-shot. Cap emitted CSS at 900 rules ranked by element frequency (derived rules inherit
+   their base selector's frequency via a new `base` tag). Focused sites stay under the cap
+   (fixture/HN/bootstrap unchanged); datatables CSS trimmed ~450KB.
+
+**New characterized gaps (next):**
+- **Skeleton under-conveys deeply-nested / alternating-row tables.** HN's front page (30 stories,
+  198 links, 98 `<tr>`, 32 `<center>`) collapsed to `repeat ×3/×4` markers, so the builder made
+  ~4 rows → structural 0.111. `treeToSkeleton`'s consecutive-run collapse misses non-adjacent
+  repetition; needs repeat detection across alternating sibling patterns + skeleton budgeting
+  for huge DOMs (the other half of the datatables scale issue — 615KB of skeletons).
+- **Bootstrap base font 14px vs 16px** — a body/`:root` font-size the clone didn't inherit; the
+  brief should pin the root font-size / box defaults explicitly.
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
