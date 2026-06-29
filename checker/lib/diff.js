@@ -8,13 +8,36 @@ import { inferType, mergeTypes, normalizePath, renderType } from "../../cloner/l
 
 // ---- structural: compare component-tree shape (tags + class selectors + text) ----
 
-function nodeSig(node) {
-  const sel = node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : node.tag;
+// Detect BEM-style state-modifier families from the golden: a `base-suffix` modifier that
+// sits on the SAME element as its `base` (e.g. an element with `badge` AND `badge-Active`,
+// or `btn` AND `btn-primary`). The suffix is a content/state/variant label, not structure,
+// so it shouldn't be counted as a different signature.
+function buildStateFamilies(tree) {
+  const families = new Set();
+  (function w(n) {
+    const set = new Set(n.classes || []);
+    for (const c of set) {
+      if (!c.includes("-")) continue;
+      const base = c.replace(/-[^-]+$/, "");
+      if (set.has(base)) families.add(base); // base + base-suffix co-occur → modifier family
+    }
+    for (const ch of n.children || []) w(ch);
+  })(tree);
+  return families;
+}
+function normClass(c, families) {
+  if (!c.includes("-")) return c;
+  const base = c.replace(/-[^-]+$/, "");
+  return families.has(base) ? base + "-*" : c; // collapse the state suffix → measure structure, not content
+}
+function nodeSig(node, families) {
+  const cls = node.classes && node.classes.length ? [...new Set(node.classes.map((c) => normClass(c, families)))] : null;
+  const sel = cls ? "." + cls.sort().join(".") : node.tag;
   return `${node.tag}|${sel}`;
 }
-function collectSigs(node, bag) {
-  bag.push(nodeSig(node));
-  for (const c of node.children || []) collectSigs(c, bag);
+function collectSigs(node, bag, families) {
+  bag.push(nodeSig(node, families));
+  for (const c of node.children || []) collectSigs(c, bag, families);
   return bag;
 }
 function multiset(arr) {
@@ -24,8 +47,10 @@ function multiset(arr) {
 }
 
 export function structuralDiff(goldenTree, cloneTree, threshold = 0.9) {
-  const g = multiset(collectSigs(goldenTree, []));
-  const c = multiset(collectSigs(cloneTree, []));
+  // state-class families are defined by the ORACLE (golden); apply the same to the clone
+  const families = buildStateFamilies(goldenTree);
+  const g = multiset(collectSigs(goldenTree, [], families));
+  const c = multiset(collectSigs(cloneTree, [], families));
   let shared = 0;
   let gTotal = 0;
   const missing = [];
