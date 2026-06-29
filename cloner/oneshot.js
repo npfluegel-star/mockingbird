@@ -61,6 +61,15 @@ async function main() {
   L.push("lorem text) — `{{text}}`/`{{href}}` mark where placeholder content goes. Reproduce");
   L.push("STRUCTURE, STYLING, and the API CONTRACT exactly.");
   L.push("");
+  L.push("CRITICAL fidelity rules (these are what the structural/style layers check):");
+  L.push("- Use the EXACT tag shown for every element. `<select>`, `<textarea>`, `<input>`,");
+  L.push("  `<option>`, `<button>`, `<a>` are NOT interchangeable — a dropdown is a real");
+  L.push("  `<select>` containing `<option>`s; a multiline field is a real `<textarea>`. Never");
+  L.push("  substitute one tag for another, and match each element's class list exactly.");
+  L.push("- Apply the Compiled CSS to every selector VERBATIM — do not add, drop, or change");
+  L.push("  any padding/margin/color. If a selector is in the CSS, your element must match it.");
+  L.push("- Reproduce repeated-element COUNTS exactly (the `repeat ×N` markers).");
+  L.push("");
   L.push("## Runnability");
   L.push("- One file `server.js`, runnable as `PORT=<n> node server.js`, zero-dependency Node");
   L.push("  stdlib `http` (add `package.json` `{\"private\":true}` if CommonJS).");
