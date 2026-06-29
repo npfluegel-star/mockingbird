@@ -25,9 +25,14 @@ export function recoverStylesheet(trees) {
   const bySelector = new Map(); // sel -> { tag, variants: sig->count }
   const byLastChild = new Map(); // sel -> sig->count, only for last-element-children
 
+  // tag-qualified selector ("form.card" vs "div.card") so the compiled CSS can express
+  // styles that differ by tag for the same class set (e.g. a form card's padding vs a
+  // plain card's). pruneTree keeps the class-only selector; this is recovery-internal.
+  const qsel = (node) => (node.classes && node.classes.length ? node.tag + "." + [...node.classes].sort().join(".") : node.tag);
+
   (function collect() {
     function visit(node, isLast) {
-      const sel = selectorFor(node);
+      const sel = qsel(node);
       const sig = JSON.stringify(node.styles);
       let rec = bySelector.get(sel);
       if (!rec) {

@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-29T17:20:11.971Z",
+  "checkedAt": "2026-06-29T17:49:09.796Z",
   "summary": {
     "total": 12,
     "passed": 12,
@@ -1023,8 +1023,8 @@
         {
           "layer": "visual",
           "pass": true,
-          "score": 0.999,
-          "mismatchRatio": 0.001,
+          "score": 1,
+          "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
         },
@@ -1053,7 +1053,7 @@
                 610,
                 23
               ],
-              "ratio": 0.026
+              "ratio": 0.018
             },
             {
               "selector": ".detail-actions",
@@ -1076,22 +1076,22 @@
               "ratio": 0.002
             },
             {
-              "selector": ".detail-grid",
-              "rect": [
-                143,
-                188,
-                814,
-                211
-              ],
-              "ratio": 0.002
-            },
-            {
               "selector": ".container",
               "rect": [
                 110,
                 74,
                 880,
                 437
+              ],
+              "ratio": 0.001
+            },
+            {
+              "selector": ".detail-grid",
+              "rect": [
+                143,
+                188,
+                814,
+                211
               ],
               "ratio": 0.001
             }
@@ -1265,7 +1265,7 @@
                 610,
                 23
               ],
-              "ratio": 0.023
+              "ratio": 0.021
             },
             {
               "selector": ".detail-actions",
