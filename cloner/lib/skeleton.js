@@ -29,39 +29,65 @@ function openTag(node) {
 
 const VOID = new Set(["img", "input", "br", "hr", "meta", "link", "source", "area"]);
 
-// shallow signature (tag + class shape) — identity of a single element
-function sig(node) {
-  return node.tag + "|" + classesOf(node).slice().sort().join(".");
+// Detect BEM-style state/content-modifier families (mirrors the structural grader): a class
+// `base-suffix` whose `base` co-occurs on the SAME element (e.g. `flag-icon flag-icon-us`,
+// `badge badge-Active`). The suffix encodes content/identity, not structure, so two otherwise
+// identical repeated items (250 countries differing only by `flag-icon-XX`) must be treated
+// as the same shape for collapse — otherwise nothing collapses and the brief/clone bloat.
+function buildStateFamilies(root) {
+  const families = new Set();
+  (function w(n) {
+    const set = new Set(classesOf(n));
+    for (const c of set) {
+      if (!c.includes("-")) continue;
+      const base = c.replace(/-[^-]+$/, "");
+      if (set.has(base)) families.add(base);
+    }
+    for (const ch of n.children || []) w(ch);
+  })(root);
+  return families;
+}
+function normClass(c, families) {
+  if (!c.includes("-")) return c;
+  const base = c.replace(/-[^-]+$/, "");
+  return families.has(base) ? base + "-*" : c;
+}
+// shallow signature (tag + NORMALIZED class shape) — identity of a single element
+function sig(node, families) {
+  const cls = [...new Set(classesOf(node).map((c) => normClass(c, families)))].sort();
+  return node.tag + "|" + cls.join(".");
 }
 // DEEP structural signature (tag + classes, recursively, ignoring text) — two nodes share it
 // only if their whole subtrees have the same shape. Collapsing repeats must use THIS, not the
 // shallow sig: siblings can share a top-level tag but hold completely different subtrees, and
 // collapsing those would DROP content (e.g. a tr wrapping a 30-row table vs an empty spacer tr).
-const _deepCache = new WeakMap();
-function deepSig(node) {
-  if (_deepCache.has(node)) return _deepCache.get(node);
+function deepSig(node, families, cache) {
+  if (cache.has(node)) return cache.get(node);
   const kids = node.children || [];
-  const s = sig(node) + (kids.length ? "(" + kids.map(deepSig).join(",") + ")" : "");
-  _deepCache.set(node, s);
+  const s = sig(node, families) + (kids.length ? "(" + kids.map((k) => deepSig(k, families, cache)).join(",") + ")" : "");
+  cache.set(node, s);
   return s;
 }
 
 const MAX_PERIOD = 8; // largest repeating group size we detect
 
 // Are the p-element blocks starting at a and b STRUCTURALLY identical (deep signature)?
-function blockEq(kids, a, b, p) {
-  for (let t = 0; t < p; t++) if (deepSig(kids[a + t]) !== deepSig(kids[b + t])) return false;
+function blockEq(kids, a, b, p, fam, cache) {
+  for (let t = 0; t < p; t++) if (deepSig(kids[a + t], fam, cache) !== deepSig(kids[b + t], fam, cache)) return false;
   return true;
 }
 // How many consecutive identical p-blocks start at i (>=1).
-function periodRun(kids, i, p) {
+function periodRun(kids, i, p, fam, cache) {
   if (i + p > kids.length) return 0;
   let blocks = 1;
-  while (i + (blocks + 1) * p <= kids.length && blockEq(kids, i, i + blocks * p, p)) blocks++;
+  while (i + (blocks + 1) * p <= kids.length && blockEq(kids, i, i + blocks * p, p, fam, cache)) blocks++;
   return blocks;
 }
 
-export function treeToSkeleton(node, depth = 0) {
+export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
+  // at the top-level call, derive the state/content-modifier families + a deep-sig cache once
+  if (fam === null) fam = buildStateFamilies(node);
+  if (cache === null) cache = new Map();
   const pad = "  ".repeat(depth);
   const open = openTag(node);
   if (VOID.has(node.tag)) return `${pad}${open}`;
@@ -81,7 +107,7 @@ export function treeToSkeleton(node, depth = 0) {
     // pick the period (1..MAX) that covers the most elements with >=2 repeats (>=3 for p=1)
     let best = { p: 1, blocks: 1, coverage: 1 };
     for (let p = 1; p <= MAX_PERIOD && i + p <= kids.length; p++) {
-      const blocks = periodRun(kids, i, p);
+      const blocks = periodRun(kids, i, p, fam, cache);
       const coverage = blocks * p;
       const enough = p === 1 ? blocks >= 3 : blocks >= 2 && coverage >= 3;
       if (enough && coverage > best.coverage) best = { p, blocks, coverage };
@@ -89,10 +115,10 @@ export function treeToSkeleton(node, depth = 0) {
     if (best.coverage >= 3 && (best.p > 1 || best.blocks >= 3)) {
       const label = best.p === 1 ? `the next block ×${best.blocks}` : `the next ${best.p} elements as a group ×${best.blocks}`;
       lines.push(`${cpad}<!-- repeat ${label} -->`);
-      for (let t = 0; t < best.p; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1));
+      for (let t = 0; t < best.p; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1, fam, cache));
       i += best.blocks * best.p;
     } else {
-      lines.push(treeToSkeleton(kids[i], depth + 1));
+      lines.push(treeToSkeleton(kids[i], depth + 1, fam, cache));
       i += 1;
     }
   }

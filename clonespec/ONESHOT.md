@@ -1477,36 +1477,13 @@ tr:last-child td.cell-name {
           </tr>
         </thead>
         <tbody>
+          <!-- repeat the next block ×4 -->
           <tr>
             <td class="cell-name">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td>
               <span class="badge badge-Active">{{text}}</span>
-            </td>
-          </tr>
-          <tr>
-            <td class="cell-name">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td>
-              <span class="badge badge-Lead">{{text}}</span>
-            </td>
-          </tr>
-          <tr>
-            <td class="cell-name">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td>
-              <span class="badge badge-Active">{{text}}</span>
-            </td>
-          </tr>
-          <tr>
-            <td class="cell-name">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td>
-              <span class="badge badge-Archived">{{text}}</span>
             </td>
           </tr>
         </tbody>
@@ -1907,28 +1884,13 @@ tr:last-child td.cell-name {
           </tr>
         </thead>
         <tbody>
+          <!-- repeat the next block ×3 -->
           <tr>
             <td class="cell-name">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td>
               <span class="badge badge-Lead">{{text}}</span>
-            </td>
-          </tr>
-          <tr>
-            <td class="cell-name">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td>
-              <span class="badge badge-Active">{{text}}</span>
-            </td>
-          </tr>
-          <tr>
-            <td class="cell-name">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td class="cell-muted">{{text}}</td>
-            <td>
-              <span class="badge badge-Archived">{{text}}</span>
             </td>
           </tr>
         </tbody>

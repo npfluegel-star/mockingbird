@@ -33,6 +33,16 @@ test("preserves the existing consecutive-run collapse (period 1)", () => {
   assert.match(out, /×4/, `expected ×4 for a 4-li run, got:\n${out}`);
 });
 
+test("collapses items that differ only by a content-encoding modifier class", () => {
+  // each country has <i class="flag-icon flag-icon-XX"> — structurally identical, but the
+  // per-item modifier class would block a naive deep-sig collapse. The skeleton must
+  // normalize state/content modifiers (like the structural grader) and collapse to ×N.
+  const item = (code) => ({ tag: "div", selector: ".country", children: [{ tag: "i", selector: ".flag-icon.flag-icon-" + code, children: [] }] });
+  const list = { tag: "div", selector: "div", children: ["us", "ca", "mx", "uk", "de", "fr"].map(item) };
+  const out = treeToSkeleton(list);
+  assert.match(out, /×6/, `expected ×6 despite per-item flag-icon-XX classes, got:\n${out}`);
+});
+
 test("does not collapse a short non-repeating list", () => {
   const div = node("div", null, [node("h1", null), node("p", null)]);
   const out = treeToSkeleton(div);
