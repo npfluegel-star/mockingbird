@@ -139,7 +139,12 @@ export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
         while (jl < kids.length && isLeaf(kids[jl])) jl++;
         if (jl - i >= LEAF_RUN_BUDGET) {
           run = jl - i;
-          note = `inline/leaf elements (mixed classes — e.g. code tokens`;
+          // cap the SUGGESTED reproduction count: faithfully recreating tens of thousands of
+          // inline tokens makes a pathological page (the screenshot capture crashes). For
+          // placeholder inline content the exact count isn't a meaningful signal — a bounded
+          // sample conveys structure + style.
+          const suggest = Math.min(run - SHALLOW_RUN_SHOWN, 30);
+          note = `inline/leaf elements (mixed classes — e.g. code tokens; reproduce ~${suggest} like the above, NOT all`;
         }
       }
       if (run >= SHALLOW_RUN_BUDGET) {

@@ -60,12 +60,17 @@ export function recoverStylesheet(trees) {
   // is often a SHARED wrapper (`.container` wraps both) that would wrongly restyle the base.
   const selInstances = new Map(); // sel -> [{ sig, ancestors: string[] }]
 
+  // CSS-escape a class token so utility classes with special chars (Tailwind `bg-white/85`,
+  // `hover:opacity-80`, `[&_.ea-body]:flex`) form VALID selectors — unescaped, the compiled
+  // rule is invalid and silently never applies in the clone (default styling).
+  const escClass = (c) => c.replace(/[^\w-]/g, "\\$&");
+  const escClasses = (node) => [...node.classes].sort().map(escClass).join(".");
   // tag-qualified selector ("form.card" vs "div.card") so the compiled CSS can express
   // styles that differ by tag for the same class set (e.g. a form card's padding vs a
   // plain card's). pruneTree keeps the class-only selector; this is recovery-internal.
-  const qsel = (node) => (node.classes && node.classes.length ? node.tag + "." + [...node.classes].sort().join(".") : node.tag);
+  const qsel = (node) => (node.classes && node.classes.length ? node.tag + "." + escClasses(node) : node.tag);
   // class-only selector for an ancestor context (tag-agnostic, robust to the clone's tags)
-  const ctxSel = (node) => (node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : null);
+  const ctxSel = (node) => (node.classes && node.classes.length ? "." + escClasses(node) : null);
 
   const bumpVariant = (map, key, tag, sig) => {
     let rec = map.get(key);

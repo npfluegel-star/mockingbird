@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-29T23:40:14.385Z",
+  "checkedAt": "2026-06-29T23:52:25.413Z",
   "summary": {
     "total": 12,
     "passed": 0,
@@ -1076,22 +1076,22 @@
               "ratio": 0.058
             },
             {
-              "selector": ".cell-muted",
-              "rect": [
-                323,
-                352,
-                610,
-                23
-              ],
-              "ratio": 0.055
-            },
-            {
               "selector": ".page-head",
               "rect": [
                 142,
                 106,
                 816,
                 42
+              ],
+              "ratio": 0.054
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                323,
+                352,
+                610,
+                23
               ],
               "ratio": 0.054
             }

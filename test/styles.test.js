@@ -58,6 +58,20 @@ test("self :last-child variant is still recovered for last-sibling differences",
   assert.equal(last.styles.textAlign, "right");
 });
 
+test("CSS-escapes special chars in class names (Tailwind bg-white/85, hover:opacity-80)", () => {
+  // Tailwind/modern utility classes contain /, :, [, ] — unescaped, the compiled CSS selector
+  // is INVALID and never applies in the clone (it renders default styles). The emitted
+  // selector must escape them so the rule is valid CSS.
+  const tree = n("div", ["bg-white/85", "hover:opacity-80", "[&_.ea-body]:flex"], { backgroundColor: "rgb(1, 2, 3)" });
+  const sheet = recoverStylesheet([tree]);
+  const sel = sheet[0].selector;
+  assert.match(sel, /bg-white\\\//, `'/' must be escaped, got: ${sel}`);
+  assert.match(sel, /hover\\:/, `':' must be escaped, got: ${sel}`);
+  assert.match(sel, /\\\[/, `'[' must be escaped, got: ${sel}`);
+  // a normal class is untouched
+  assert.ok(recoverStylesheet([n("div", ["card"], { color: "rgb(0,0,0)" })])[0].selector === "div.card");
+});
+
 test("no positional rule when the position bucket is MIXED (position doesn't predict it)", () => {
   // an h1 under a first-child container is WHITE on one screen (a hero) but GRAY on another
   // (an auth page) — the position `container:first-child h1` does NOT predict the value, so
