@@ -53,6 +53,7 @@
           "tag": "form",
           "selector": ".card",
           "id": "contact-form",
+          "noValidate": true,
           "children": [
             {
               "tag": "div",
@@ -72,7 +73,8 @@
                 },
                 {
                   "tag": "div",
-                  "selector": ".error"
+                  "selector": ".error",
+                  "dataError": "name"
                 }
               ]
             },
@@ -94,7 +96,8 @@
                 },
                 {
                   "tag": "div",
-                  "selector": ".error"
+                  "selector": ".error",
+                  "dataError": "email"
                 }
               ]
             },
@@ -116,7 +119,8 @@
                 },
                 {
                   "tag": "div",
-                  "selector": ".error"
+                  "selector": ".error",
+                  "dataError": "company"
                 }
               ]
             },

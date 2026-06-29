@@ -32,6 +32,9 @@ test("inferSeedState pins total, nextId, and the status distribution from the un
   assert.equal(col.total, 4);
   assert.equal(col.nextId, 5, "next id must be max observed id + 1 so create-id probes match");
   assert.deepEqual(col.fieldDistributions.status, { Active: 2, Lead: 1, Archived: 1 });
+  // content hygiene: unique-valued fields (id, name) must NOT be dumped into the spec
+  assert.equal(col.fieldDistributions.name, undefined, "unique fields must not leak as a distribution");
+  assert.equal(col.fieldDistributions.id, undefined);
   // the filtered observation is recorded so the agent knows ?status=Lead yields exactly 1
   assert.ok(col.filteredObservations.some((o) => o.query.includes("status=Lead") && o.count === 1));
 });

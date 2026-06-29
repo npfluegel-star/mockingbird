@@ -1,7 +1,7 @@
 {
   "version": "0.1",
   "target": "auto-explored",
-  "generatedFrom": "../captures/original",
+  "generatedFrom": "captures/original",
   "fidelityBar": "pixel-faithful",
   "screens": [
     {
@@ -403,6 +403,68 @@
     "shadows": [
       "rgba(20, 30, 50, 0.06) 0px 1px 2px 0px, rgba(20, 30, 50, 0.05) 0px 4px 12px 0px"
     ]
+  },
+  "seedState": {
+    "collections": [
+      {
+        "path": "/api/contacts",
+        "total": 4,
+        "nextId": 5,
+        "idsObserved": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "fieldDistributions": {
+          "status": {
+            "Active": 2,
+            "Lead": 1,
+            "Archived": 1
+          }
+        },
+        "filteredObservations": [
+          {
+            "query": "status=Lead",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  "validation": {
+    "endpoints": [
+      {
+        "method": "POST",
+        "path": "/api/contacts",
+        "status": 422,
+        "fields": [
+          "name",
+          "email"
+        ],
+        "shape": "{ errors: { name, email } }"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/contacts/1",
+        "status": 422,
+        "fields": [
+          "name",
+          "email"
+        ],
+        "shape": "{ errors: { name, email } }"
+      }
+    ],
+    "errorElements": {
+      "selector": "[data-error]",
+      "fields": [
+        "name",
+        "email",
+        "company"
+      ]
+    },
+    "noValidateForms": true,
+    "flow": "Forms submit to the SERVER (no client-side validation block; the form is `novalidate`). On HTTP 422 the returned field-error map is rendered into the matching `[data-error]` element per field, making it non-empty (an error element starts EMPTY and is populated only on a 422)."
   },
   "coverage": {
     "endpointsObserved": [

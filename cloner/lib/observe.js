@@ -58,7 +58,10 @@ export function inferSeedState(network) {
       const vals = items.map((it) => it[f]).filter((v) => v !== undefined && (typeof v === "string" || typeof v === "boolean" || typeof v === "number"));
       if (vals.length !== items.length) continue; // present on every item
       const distinct = new Set(vals);
-      if (distinct.size < 2 || distinct.size > 6) continue; // not enum-like
+      // enum-like ONLY: values must REPEAT (distinct < count) so a unique field — id, name,
+      // email, free text — is never dumped. This keeps the brief content-free (and avoids
+      // leaking real-site PII) while still pinning a true category distribution (e.g. status).
+      if (distinct.size < 2 || distinct.size > 6 || distinct.size >= vals.length) continue;
       const dist = {};
       for (const v of vals) dist[v] = (dist[v] || 0) + 1;
       fieldDistributions[f] = dist;
