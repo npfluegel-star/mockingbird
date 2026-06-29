@@ -20,6 +20,10 @@ test("drops Google ad / tracking PATHS (the notes/automationexercise pollution)"
   assert.equal(isAppEndpoint("/pagead/gen_204?id=x"), false);
   assert.equal(isAppEndpoint("/socket.io/?EIO=4&transport=polling"), false);
   assert.equal(isAppEndpoint("/dbm/vast"), false);
+  assert.equal(isAppEndpoint("/ads/viewable/x/GTND427YCVSIV27WF6B4"), false); // Carbon/BuySellAds
+  // a legit path that merely CONTAINS "ads" as a substring is kept
+  assert.equal(isAppEndpoint("/downloads/file.bin"), true);
+  assert.equal(isAppEndpoint("/api/threads"), true);
 });
 
 test("drops requests to known ad/analytics HOSTS regardless of path", () => {

@@ -59,6 +59,7 @@ const AD_HOSTS = [
   "googletagmanager.com", "googletagservices.com", "adservice.google.com", "g.doubleclick.net",
   "scorecardresearch.com", "facebook.com", "facebook.net", "hotjar.com", "segment.io",
   "segment.com", "mixpanel.com", "amplitude.com", "sentry.io", "fullstory.com", "clarity.ms",
+  "buysellads.com", "carbonads.net", "carbonads.com", "adzerk.net", "media.net",
 ];
 
 // Is this a real APP API endpoint, vs static assets / i18n bundles / CDN + analytics + AD
@@ -78,7 +79,7 @@ export function isAppEndpoint(urlPath, host) {
   if (/\/(rum|analytics|telemetry|beacon|collect|pixel|gtag|gtm)(\/|$)/i.test(p)) return false; // analytics
   // ad / tracking / real-time-transport paths (Google ad event-log `/el/…`, sodar, pagead,
   // doubleclick, gen_204 beacons, socket.io polling) — not a site's own REST surface.
-  if (/\/(pagead|sodar|getconfig|gampad|adview|gen_204|dbm|videoplayback|doubleclick|googlesyndication|googleadservices|socket\.io)(\/|$)/i.test(p)) return false;
+  if (/\/(ads|adservice|pagead|sodar|getconfig|gampad|adview|gen_204|dbm|videoplayback|doubleclick|googlesyndication|googleadservices|socket\.io)(\/|$)/i.test(p)) return false;
   if (/^\/el\/[A-Za-z0-9_-]{16,}/.test(p)) return false; // Google ad event-logging beacons
   return true;
 }
