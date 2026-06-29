@@ -216,6 +216,42 @@ On RealWorld this cut over-broad contextual rules 56→42 and scoped the hero ru
    (`sodar`, `pagead`, `doubleclick`, `googlesyndication`) or grade behavioral only on
    first-party-origin calls, so ad-heavy sites aren't floored.
 
+## Run 8 — batch 2 + capture/recovery hardening (the flywheel, 2026-06-29)
+
+A second batch (coffee-cart.app, expandtesting notes pages, openlibrary) plus a RealWorld
+re-grade on the normalized golden. Each site surfaced a concrete recovery/capture gap that
+was fixed under unit test — so the batch left the pipeline measurably better.
+
+| Site | structural | style-token | behavioral | What it surfaced |
+|---|---|---|---|---|
+| **realworld** (re-grade, normalized golden) | 0.94–0.98 (pass) | 0.986–0.989 | **1.0 all 5** | focus-blue gone; residue is builder placement variance |
+| **coffee-cart.app** (React, client-side) | 0.92–0.95 (pass) | 0.95–0.97 | 1.0 (no API) | clean small SPA; minor `li`/`a` placement |
+| **expandtesting notes** | 0.81–0.85 | 0.97 | **0 → 1.0** | the ad-endpoint fix (below); structural floored by ad-injected DOM |
+| openlibrary | — | — | — | **bot-challenge** ("verify-human") served to the headless browser — dropped |
+
+**Fixes shipped this batch (each with `node --test` coverage):**
+1. **Capture-state normalization** — blur focus + park pointer before snapshot, so `:focus`/
+   `:hover` don't leak. Removed the focus-blue `.form-control:first-child input` rule at the
+   source (verified: 0 such rules in the re-captured RealWorld CSS).
+2. **Ad/tracking endpoint filter (path + host)** — the notes site's 22 "endpoints" were all
+   Google ad beacons (`/el/AGSK…`, `/getconfig/sodar`, `/pagead/ping`, `/socket.io/`).
+   `isAppEndpoint` now filters ad/tracking PATHS and a known-ad-HOST denylist (the recorder
+   now captures the request host). Notes behavioral **0 → 1.0**.
+3. **Per-prop positional dominance guard** — a positional variant (`div.container:first-child
+   h1 {white}`, learned from the home hero) was leaking onto the auth page's first-child
+   container. A positional rule now keeps a differing prop only if its value DOMINATES the
+   bucket (≥80%), measured per-prop (last-row cells share `border-bottom:none` but differ in
+   width, so a whole-blob check would wrongly drop the legitimate `tr:last-child td` rule).
+
+**New characterized gaps (next):**
+- **Ad-injected DOM** (ins.adsbygoogle / `googlefcPresent` / `goog-rentry` iframes) inflates a
+  site's golden structural count, flooring structural on ad-heavy sites. Filter known
+  ad/iframe nodes in `pruneTree`/the structural grader the way analytics calls are filtered.
+- **Bot-challenge pages** (openlibrary) — detect a captcha/verify-human interstitial during
+  explore/capture and skip the site (or surface it) rather than capturing the challenge DOM.
+- **Auth-walled apps** (the real notes app) — many app targets need login; the `login.js` +
+  `--auth` path exists but wasn't wired for this batch.
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
