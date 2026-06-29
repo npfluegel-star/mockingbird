@@ -145,8 +145,11 @@ export function recoverStylesheet(trees) {
       for (const b of baseInsts) for (const a of b.ancestors) baseAncestors.add(a);
       const clean = [...candidates].filter((a) => !baseAncestors.has(a));
       if (!clean.length) continue;
-      // most specific discriminator: the longest selector string (deepest/most-classed)
-      clean.sort((a, b) => b.length - a.length);
+      // pick the SHORTEST clean discriminator — the most ROBUST one a builder can reproduce
+      // (a semantic single-class container like `.banner`, not a brittle deep grid chain like
+      // `.col-md-10.col-xs-12.offset-md-1`). Fewer classes first, then shorter string.
+      const classCount = (s) => (s.match(/\./g) || []).length;
+      clean.sort((a, b) => classCount(a) - classCount(b) || a.length - b.length);
       const ctx = clean[0];
       const variant = JSON.parse(sig);
       const diffs = {};
