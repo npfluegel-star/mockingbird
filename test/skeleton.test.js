@@ -43,6 +43,19 @@ test("collapses items that differ only by a content-encoding modifier class", ()
   assert.match(out, /×6/, `expected ×6 despite per-item flag-icon-XX classes, got:\n${out}`);
 });
 
+test("budgets a long run of same-shallow-sig siblings whose DEEP structure varies", () => {
+  // a heterogeneous table: 20 rows all `tr.reserved`, but each holds a structurally distinct
+  // cell (no period) — exact collapse can't compress them. Must show a few reps + a "+N more"
+  // count, not inline all 20 (and not silently drop them).
+  const row = (k) => ({ tag: "tr", selector: ".reserved", children: [{ tag: "td", selector: ".cell", children: [{ tag: "span", selector: ".v" + k, children: [] }] }] });
+  const kids = [];
+  for (let k = 0; k < 20; k++) kids.push(row(k));
+  const out = treeToSkeleton({ tag: "tbody", selector: "tbody", children: kids });
+  assert.match(out, /\+\d+ more/, `expected a "+N more" budget marker, got:\n${out.slice(0, 400)}`);
+  const trCount = (out.match(/<tr/g) || []).length;
+  assert.ok(trCount <= 4, `should show ≤3 representative rows, got ${trCount}`);
+});
+
 test("does not collapse a short non-repeating list", () => {
   const div = node("div", null, [node("h1", null), node("p", null)]);
   const out = treeToSkeleton(div);

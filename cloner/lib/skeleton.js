@@ -70,6 +70,8 @@ function deepSig(node, families, cache) {
 }
 
 const MAX_PERIOD = 8; // largest repeating group size we detect
+const SHALLOW_RUN_BUDGET = 12; // a run this long of same-shallow-sig siblings that didn't
+const SHALLOW_RUN_SHOWN = 3; //   collapse exactly is shown as a few reps + a "+N more" count
 
 // Are the p-element blocks starting at a and b STRUCTURALLY identical (deep signature)?
 function blockEq(kids, a, b, p, fam, cache) {
@@ -118,8 +120,23 @@ export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
       for (let t = 0; t < best.p; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1, fam, cache));
       i += best.blocks * best.p;
     } else {
-      lines.push(treeToSkeleton(kids[i], depth + 1, fam, cache));
-      i += 1;
+      // budget a long run of same-SHALLOW-sig siblings that exact collapse couldn't compress
+      // (a heterogeneous table whose rows vary in deep structure): show a few representatives
+      // + a count, to bound the skeleton. The same-shallow-sig guard keeps this from dropping a
+      // lone content-heavy sibling (it isn't part of a long uniform-tag run).
+      const ssig = sig(kids[i], fam);
+      let j = i + 1;
+      while (j < kids.length && sig(kids[j], fam) === ssig) j++;
+      const run = j - i;
+      if (run >= SHALLOW_RUN_BUDGET) {
+        const shown = Math.min(SHALLOW_RUN_SHOWN, run);
+        for (let t = 0; t < shown; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1, fam, cache));
+        lines.push(`${cpad}<!-- +${run - shown} more \`${ssig}\` siblings (structure varies row-to-row — reproduce ~this many, like the above) -->`);
+        i = j;
+      } else {
+        lines.push(treeToSkeleton(kids[i], depth + 1, fam, cache));
+        i += 1;
+      }
     }
   }
   const inner = (text ? `${cpad}${text}\n` : "") + lines.join("\n");
