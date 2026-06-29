@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+// Compile a CloneSpec into a single self-contained ONESHOT.md — a complete build recipe
+// for recreating the app in ONE pass. It inlines exactly what the 5-layer conformance
+// grader checks: compiled CSS (style-token), per-screen HTML skeletons (structural), and
+// the API contract + per-screen calls (behavioral). Content-free: placeholder markers,
+// structure, style values, and API SHAPES only — never the original site's content.
+//
+//   node oneshot.js --spec <clonespecDir> --out <ONESHOT.md>
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { treeToSkeleton } from "./lib/skeleton.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// graded + layout-helpful props to compile into CSS (skip width/height/position which
+// would over-constrain a responsive rebuild; marginTop is graded so keep it).
+const EMIT_PROPS = [
+  "display", "boxSizing", "flexDirection", "flexWrap", "alignItems", "justifyContent", "gap", "gridTemplateColumns",
+  "color", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor", "borderBottomColor", "borderRadius", "boxShadow",
+  "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "textTransform", "textDecorationLine",
+  "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop",
+];
+const kebab = (p) => p.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
+
+function compileCss(stylesheet) {
+  const out = [];
+  for (const rule of stylesheet) {
+    const decls = [];
+    for (const p of EMIT_PROPS) {
+      const v = rule.styles[p];
+      if (v === undefined || v === "" || v === "auto") continue;
+      decls.push(`  ${kebab(p)}: ${v};`);
+    }
+    if (decls.length) out.push(`${rule.selector} {\n${decls.join("\n")}\n}`);
+  }
+  return out.join("\n\n");
+}
+
+function parseArgs(argv) {
+  const a = { spec: path.join(__dirname, "..", "clonespec"), out: null };
+  for (let i = 2; i < argv.length; i++) {
+    if (argv[i] === "--spec") a.spec = argv[++i];
+    else if (argv[i] === "--out") a.out = argv[++i];
+  }
+  if (!a.out) a.out = path.join(a.spec, "ONESHOT.md");
+  return a;
+}
+
+async function main() {
+  const args = parseArgs(process.argv);
+  const spec = JSON.parse(await fs.readFile(path.join(args.spec, "clonespec.json"), "utf8"));
+  const stylesheet = JSON.parse(await fs.readFile(path.join(args.spec, "stylesheet.json"), "utf8"));
+
+  const L = [];
+  L.push(`# ONE-SHOT build brief — clone of \`${spec.target}\``);
+  L.push("");
+  L.push("Recreate this app in a SINGLE pass from this brief alone. Everything the grader");
+  L.push("checks is inlined below. Regenerate ALL content as PLACEHOLDER (generic titles,");
+  L.push("lorem text) — `{{text}}`/`{{href}}` mark where placeholder content goes. Reproduce");
+  L.push("STRUCTURE, STYLING, and the API CONTRACT exactly.");
+  L.push("");
+  L.push("## Runnability");
+  L.push("- One file `server.js`, runnable as `PORT=<n> node server.js`, zero-dependency Node");
+  L.push("  stdlib `http` (add `package.json` `{\"private\":true}` if CommonJS).");
+  L.push("- Serve the SPA routes (static HTML from the skeletons below) AND a mock API that");
+  L.push("  answers the calls each screen makes, in the recovered response SHAPES.");
+  L.push("");
+  L.push("## How you are graded (5 layers — optimize for these)");
+  L.push("1. **structural** — your DOM's tag + class-name shape and repeated-element counts");
+  L.push("   must match the HTML skeletons. (Text content is NOT graded — use placeholders.)");
+  L.push("2. **style-token** — each selector's resolved computed styles must match. Use the");
+  L.push("   compiled CSS below VERBATIM.");
+  L.push("3. **behavioral** — each screen must make the same API calls (same method/path) and");
+  L.push("   your mock API must return the same response SHAPES.");
+  L.push("4. **pixel-visual / region-visual** — expected to DIVERGE (placeholder content); not");
+  L.push("   a target. Just keep layout sane.");
+  L.push("");
+  L.push("## Routes");
+  for (const s of spec.screens) {
+    const calls = s.apiCalls && s.apiCalls.length ? ` — fires: ${s.apiCalls.join(", ")}` : "";
+    L.push(`- \`${s.route}\` → screen \`${s.id}\`${calls}`);
+  }
+
+  L.push("");
+  L.push("## Data model");
+  for (const e of spec.dataModel) {
+    L.push(`\n**${e.name}** (${e.sources[0]})`);
+    for (const f of e.fields) L.push(`- \`${f.name}\`: ${f.type}`);
+  }
+
+  L.push("");
+  L.push("## API contract (serve these from your mock API)");
+  for (const ep of spec.apiContract) {
+    const q = ep.query.length ? ` (query: ${ep.query.join(", ")})` : "";
+    L.push(`\n**${ep.method} ${ep.path}**${q}`);
+    if (ep.request) L.push(`- request: \`${ep.request}\``);
+    for (const [code, shape] of Object.entries(ep.responses)) L.push(`- ${code}: \`${shape}\``);
+  }
+
+  L.push("");
+  L.push("## Compiled CSS (use verbatim — guarantees the style-token layer)");
+  L.push("```css");
+  L.push(compileCss(stylesheet));
+  L.push("```");
+
+  L.push("");
+  L.push("## Per-screen HTML skeletons (reproduce this structure; {{…}} = placeholder)");
+  for (const s of spec.screens) {
+    let tree;
+    try {
+      tree = JSON.parse(await fs.readFile(path.join(args.spec, "trees", `${s.id}.json`), "utf8"));
+    } catch {
+      continue;
+    }
+    L.push(`\n### \`${s.route}\`  (screen \`${s.id}\`)`);
+    L.push("```html");
+    L.push(treeToSkeleton(tree));
+    L.push("```");
+  }
+  L.push("");
+
+  await fs.writeFile(args.out, L.join("\n"));
+  const bytes = (await fs.stat(args.out)).size;
+  console.log(`ONESHOT brief -> ${args.out}`);
+  console.log(`  screens: ${spec.screens.length} | css rules: ${stylesheet.length} | endpoints: ${spec.apiContract.length} | size: ${(bytes / 1024).toFixed(1)}KB`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
