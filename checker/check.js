@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { runProbe } from "../cloner/lib/recorder.js";
 import { runProbeIsolated, orderProbes } from "../cloner/lib/target.js";
+import { stripAdNodes } from "../cloner/lib/styles.js";
 import { structuralDiff, visualDiff, behavioralDiff, styleTokenDiff, regionVisualDiff } from "./lib/diff.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -93,12 +94,16 @@ async function main() {
       }
 
       // 2. diff three layers against golden
-      const [goldenTree, cloneTree, goldenNet, cloneNet] = await Promise.all([
+      const [goldenTreeRaw, cloneTreeRaw, goldenNet, cloneNet] = await Promise.all([
         readJson(path.join(goldenDir, "tree.json")),
         readJson(path.join(cloneDir, "tree.json")),
         readJson(path.join(goldenDir, "network.json")),
         readJson(path.join(cloneDir, "network.json")),
       ]);
+      // strip ad/consent DOM from both sides so injected third-party nodes (which a clone
+      // never reproduces) don't floor structural or pollute the style-token comparison
+      const goldenTree = stripAdNodes(goldenTreeRaw);
+      const cloneTree = stripAdNodes(cloneTreeRaw);
       const structural = structuralDiff(goldenTree, cloneTree, args.structuralThreshold);
       const styleToken = styleTokenDiff(goldenTree, cloneTree);
       const visual = visualDiff(path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), args.visualTolerance);

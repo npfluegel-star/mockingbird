@@ -7,6 +7,30 @@
 
 const TRANSPARENT = new Set(["rgba(0, 0, 0, 0)", "transparent", "rgb(0, 0, 0)"]);
 
+// Ad / analytics / consent DOM injected by third-party scripts (AdSense `ins.adsbygoogle`,
+// `aswift_*`/`googlefcPresent` iframes, `goog-rentry`/`google-auto-placed` blocks, GPT slots,
+// OneTrust/TrustArc banners). It varies run-to-run and a clone never reproduces it, so it
+// inflates the golden's structural count and pollutes style recovery. Stripped from every
+// captured tree (golden AND clone, consistently) before grading/recovery.
+const AD_PATTERNS = [
+  /adsbygoogle/i, /googlefc/i, /goog-rentry/i, /google[_-]ads/i, /googleactiveview/i,
+  /^aswift_/i, /^gpt[-_]/i, /div-gpt/i, /google-auto-placed/i, /^ad[-_]?(slot|unit|container|banner|wrapper)/i,
+  /advertisement/i, /\bonetrust\b/i, /trustarc/i, /truste_/i,
+];
+export function isAdNode(node) {
+  if (!node) return false;
+  if (node.tag === "ins") return true; // <ins> is effectively ads-only in app UIs
+  const tokens = [node.id || "", ...(node.classes || [])];
+  if (node.tag === "iframe" && tokens.some((t) => /aswift_|googlefc|google_ads|^gpt|div-gpt/i.test(t))) return true;
+  return tokens.some((t) => AD_PATTERNS.some((re) => re.test(t)));
+}
+// Return a copy of the tree with all ad-node subtrees removed.
+export function stripAdNodes(node) {
+  if (!node) return node;
+  const children = (node.children || []).filter((c) => !isAdNode(c)).map(stripAdNodes);
+  return { ...node, children };
+}
+
 function selectorFor(node) {
   if (node.classes && node.classes.length) return "." + [...node.classes].sort().join(".");
   return node.tag;

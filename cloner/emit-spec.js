@@ -10,7 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildApiContract, buildDataModel, renderType, isAppEndpoint } from "./lib/infer.js";
-import { recoverStylesheet, recoverDesignTokens, pruneTree } from "./lib/styles.js";
+import { recoverStylesheet, recoverDesignTokens, pruneTree, stripAdNodes } from "./lib/styles.js";
 import { inferSeedState, inferValidation } from "./lib/observe.js";
 import { computeOracleHashes } from "./lib/oracle.js";
 
@@ -56,7 +56,7 @@ async function main() {
     if (!r.ok) continue;
     const dir = path.join(args.capture, r.id);
     const meta = JSON.parse(await fs.readFile(path.join(dir, "meta.json"), "utf8"));
-    const tree = JSON.parse(await fs.readFile(path.join(dir, "tree.json"), "utf8"));
+    const tree = stripAdNodes(JSON.parse(await fs.readFile(path.join(dir, "tree.json"), "utf8"))); // drop ad/consent DOM
     const network = JSON.parse(await fs.readFile(path.join(dir, "network.json"), "utf8"));
     probes.push({ meta, tree, network, dir });
     trees.push(tree);
