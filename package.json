@@ -4,6 +4,9 @@
   "private": true,
   "description": "Observation-driven app cloner with a conformance loop",
   "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
     "pixelmatch": "^6.0.0",
     "playwright": "^1.49.0",

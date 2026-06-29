@@ -122,6 +122,10 @@ const EXACT_PROPS = [
   "backgroundColor",
   "borderTopColor",
   "borderBottomColor",
+  // grade border WIDTH + STYLE, not just color, so a positional border removal
+  // (`tr:last-child td { border-bottom: none }`) is caught, not silently invisible.
+  "borderBottomWidth",
+  "borderBottomStyle",
   "borderRadius",
   "boxShadow",
   "fontWeight",
@@ -153,11 +157,26 @@ function valEq(want, got, tol) {
 const FORM_TAGS = new Set(["input", "select", "option", "textarea", "button"]);
 const UA_NOISE_PROPS = new Set(["fontFamily", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]);
 
-// selector -> prop -> Set(distinct resolved values seen across the tree)
+// A POSITIONAL suffix so the same element in a different sibling/ancestor position lands
+// in its own bucket — `.cell` vs `.cell@pl` (parent is last child). Without this, a
+// positional value (last-row border removal) makes the selector multi-valued and gets
+// skipped on multi-row screens; bucketing keeps each context single-valued and graded,
+// and golden/clone bucket identically so they compare apples-to-apples.
+function posSuffix(isFirst, isLast, parentIsFirst, parentIsLast) {
+  const t = [];
+  if (isFirst) t.push("sf");
+  if (isLast) t.push("sl");
+  if (parentIsFirst) t.push("pf");
+  if (parentIsLast) t.push("pl");
+  return t.length ? "@" + t.join(",") : "";
+}
+
+// selector(+position) -> prop -> Set(distinct resolved values seen across the tree)
 function collectValueSets(tree) {
   const map = new Map();
-  (function walk(node) {
-    const sel = node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : node.tag;
+  (function walk(node, isFirst, isLast, parentIsFirst, parentIsLast) {
+    const base = node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : node.tag;
+    const sel = base + posSuffix(isFirst, isLast, parentIsFirst, parentIsLast);
     let pm = map.get(sel);
     if (!pm) {
       pm = new Map();
@@ -175,8 +194,9 @@ function collectValueSets(tree) {
       }
       set.add(s[p]);
     }
-    for (const c of node.children || []) walk(c);
-  })(tree);
+    const kids = node.children || [];
+    kids.forEach((c, i) => walk(c, i === 0, i === kids.length - 1, isFirst, isLast));
+  })(tree, false, false, false, false);
   return map;
 }
 

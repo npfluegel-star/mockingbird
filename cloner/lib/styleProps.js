@@ -29,10 +29,19 @@ export const STYLE_PROPS = [
   "backgroundColor",
   "opacity",
   // border / radius / shadow
+  // capture WIDTH + STYLE on every side, not just colors: a positional rule like
+  // `tbody tr:last-child td { border-bottom: none }` removes width/style while the
+  // computed color is unchanged — invisible unless width/style are captured.
   "borderTopWidth",
   "borderTopStyle",
   "borderTopColor",
+  "borderBottomWidth",
+  "borderBottomStyle",
   "borderBottomColor",
+  "borderLeftWidth",
+  "borderLeftStyle",
+  "borderRightWidth",
+  "borderRightStyle",
   "borderRadius",
   "boxShadow",
   // typography

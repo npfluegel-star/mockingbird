@@ -18,7 +18,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // would over-constrain a responsive rebuild; marginTop is graded so keep it).
 const EMIT_PROPS = [
   "display", "boxSizing", "flexDirection", "flexWrap", "alignItems", "justifyContent", "gap", "gridTemplateColumns",
-  "color", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor", "borderBottomColor", "borderRadius", "boxShadow",
+  "color", "backgroundColor",
+  // emit border width+style (not just color) so positional rules like `tr:last-child td`
+  // that drop a border (`border-bottom-width:0px; border-bottom-style:none`) survive — the
+  // colors alone don't change, so the removal would otherwise be unexpressible.
+  "borderTopWidth", "borderTopStyle", "borderTopColor",
+  "borderBottomWidth", "borderBottomStyle", "borderBottomColor",
+  "borderRadius", "boxShadow",
   "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "textTransform", "textDecorationLine",
   "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop",
 ];
