@@ -294,6 +294,9 @@ News, scrapethissite (250-country grid), webscraper.io e-commerce, iana.org rese
 **The headline result: Hacker News structural 0.11 → 1.0 on all 6 screens** after the
 skeleton fixes, and after a CSS-inline convergence pass HN grades **structural 1.0 /
 behavioral 1.0 / style-token 0.975–0.981** — a near-clean clone of a live site.
+**scrapethissite** (the 250-country grid) likewise grades **structural 1.0 / behavioral 1.0
+on all 5 screens, style-token 0.978–1.0**, with one screen a full 3-layer clean pass — the
+country grid (250 `.col-md-4.country` blocks) reproduced exactly from a single collapsed group.
 
 **Three skeleton fixes (each unit-tested), all in `treeToSkeleton`:**
 1. **Periodic group repetition** — collapse a repeating GROUP of P elements (period 1..8), not
