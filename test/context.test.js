@@ -37,3 +37,24 @@ test("no contextual rule when the selector is uniform across contexts", () => {
   const sheet = recoverStylesheet([n("body", [], {}, [banner, body])]);
   assert.equal(sheet.filter((r) => / /.test(r.selector) && /p$/.test(r.selector)).length, 0);
 });
+
+test("picks the DISCRIMINATING ancestor, not the nearest shared one", () => {
+  // both white and gray <p> are under a SHARED `.container`; only the white ones are also
+  // under `.banner`. The nearest classed ancestor is `.container` (shared, useless) — the
+  // recovery must instead pick `.banner`, which cleanly separates white from gray.
+  const tree = n("div", ["page"], {}, [
+    n("div", ["banner"], {}, [n("div", ["container"], {}, [n("p", [], white), n("p", [], white)])]),
+    n("div", ["container"], {}, [n("p", [], gray), n("p", [], gray), n("p", [], gray)]),
+  ]);
+  const sheet = recoverStylesheet([tree]);
+  const sels = sheet.map((r) => r.selector);
+
+  // base p = gray (the majority)
+  assert.equal(sheet.find((r) => r.selector === "p").styles.color, "rgb(55, 58, 60)");
+  // the contextual rule is scoped to `.banner` (the discriminator), NOT `.container` (shared)
+  const banner = sheet.find((r) => r.selector === ".banner p");
+  assert.ok(banner, `expected ".banner p", got contextual rules: ${sels.filter((s) => s.includes(" p")).join(", ")}`);
+  assert.equal(banner.styles.color, "rgb(255, 255, 255)");
+  // must NOT emit `.container p` (would wrongly whiten the gray body content)
+  assert.ok(!sels.includes(".container p"), "must not scope the variant to the shared .container");
+});
