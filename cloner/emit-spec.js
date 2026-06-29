@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildApiContract, buildDataModel, renderType } from "./lib/infer.js";
 import { recoverStylesheet, recoverDesignTokens, pruneTree } from "./lib/styles.js";
+import { inferSeedState, inferValidation } from "./lib/observe.js";
 import { computeOracleHashes } from "./lib/oracle.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -75,6 +76,10 @@ async function main() {
   const entitySource = apiEntities.length ? "api" : domEntities.length ? "dom" : "none";
   const stylesheet = recoverStylesheet(trees);
   const designTokens = recoverDesignTokens(trees);
+  // pin seed-state (counts/ids/filter distributions) and the 422 validation flow so the
+  // one-shot brief doesn't leave a fresh agent to guess them (the validation capture-fails).
+  const seedState = inferSeedState(appNetwork);
+  const validation = inferValidation(appNetwork, trees);
 
   const screens = probes.map((p) => ({
     id: p.meta.id,
@@ -107,6 +112,8 @@ async function main() {
     })),
     entitySource,
     designTokens,
+    seedState,
+    validation,
     coverage,
     gaps,
   };

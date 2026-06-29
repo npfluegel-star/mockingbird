@@ -34,6 +34,12 @@ function buildDomTreeInPage(styleProps) {
       type: el.getAttribute("type") || null,
       href: el.getAttribute("href") || null,
       name: el.getAttribute("name") || null,
+      // validation/error wiring: which field an error element targets, the invalid flag,
+      // and whether a form opts out of client-side validation (submits to the server). These
+      // pin the 422 render flow that otherwise makes the validation probes capture-fail.
+      dataError: el.getAttribute("data-error") || null,
+      ariaInvalid: el.getAttribute("aria-invalid") || null,
+      noValidate: el.tagName === "FORM" && el.hasAttribute("novalidate") ? true : null,
       text: directText(el),
       rect: { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) },
       styles,

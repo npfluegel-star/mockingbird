@@ -144,16 +144,41 @@ async function main() {
   }
   L.push("");
   L.push("## Behavior & state details (pin these down — don't improvise)");
-  L.push("- **Seed the mock data so each screen's repeated-element COUNTS match its skeleton**");
-  L.push("  (the `repeat ×N` markers are authoritative). A list screen with `repeat ×4` rows");
-  L.push("  needs 4 seed items; a filtered screen with `repeat ×1` needs exactly 1 in that");
-  L.push("  filtered state. Read counts from the per-screen skeletons below.");
-  L.push("- **Validation:** when a form submits invalid data and the API returns 422, render");
-  L.push("  the returned field errors into the form's error elements so they become NON-EMPTY");
-  L.push("  — the elements matching `[data-error]`, `.error`, or `[aria-invalid]` in the");
-  L.push("  skeleton. (An empty `.error` placeholder must be populated on a 422.)");
-  L.push("- `:last-child` style rules appear in the Compiled CSS where a selector's last");
-  L.push("  sibling differs (e.g. a table's last row dropping its bottom border) — apply them.");
+  // Seed-state: emit the OBSERVED counts/ids/distributions so the agent seeds exactly right
+  // (the create-id and filtered-list probes depend on it), not reverse-engineered from counts.
+  const seed = spec.seedState && spec.seedState.collections ? spec.seedState.collections : [];
+  if (seed.length) {
+    L.push("- **Seed the mock data EXACTLY as observed** (these counts/ids drive the list,");
+    L.push("  filter, and create-id probes — match them precisely):");
+    for (const c of seed) {
+      const dist = Object.entries(c.fieldDistributions || {})
+        .map(([f, d]) => `${f}: ${Object.entries(d).map(([v, n]) => `${n}×${v}`).join(", ")}`)
+        .join("; ");
+      L.push(`  - \`${c.path}\`: seed **${c.total}** item(s)${c.nextId !== undefined ? `, ids 1..${c.total} so the next created id is **${c.nextId}**` : ""}.${dist ? ` Field distribution — ${dist}.` : ""}`);
+      for (const o of c.filteredObservations || []) L.push(`    - \`?${o.query}\` must return exactly **${o.count}** item(s).`);
+    }
+  } else {
+    L.push("- **Seed the mock data so each screen's repeated-element COUNTS match its skeleton**");
+    L.push("  (the `repeat ×N` markers are authoritative — no API was observed to pin exact counts).");
+  }
+  // Validation: emit the concrete 422 endpoints, error fields, the exact error element, and
+  // the server-side render flow — the thing fresh agents otherwise guess (and capture-fail).
+  const val = spec.validation || {};
+  if (val.endpoints && val.endpoints.length) {
+    L.push("- **Validation (422) — reproduce this flow exactly, or the validation probes can't run:**");
+    for (const ep of val.endpoints) L.push(`  - \`${ep.method} ${ep.path}\` with invalid input returns **422** \`${ep.shape}\` (fields: ${ep.fields.join(", ")}).`);
+    if (val.errorElements) {
+      L.push(`  - Render each field's message into its \`${val.errorElements.selector}\` element` + (val.errorElements.fields.length ? ` (one per field: ${val.errorElements.fields.map((f) => `\`data-error="${f}"\``).join(", ")})` : "") + ". Each starts EMPTY and becomes non-empty only on a 422.");
+    }
+    if (val.flow) L.push(`  - ${val.flow}`);
+  } else {
+    L.push("- **Validation:** when a form submits invalid data and the API returns 422, render");
+    L.push("  the returned field errors into elements matching `[data-error]`, `.error`, or");
+    L.push("  `[aria-invalid]` so they become NON-EMPTY (no 422 was observed to pin the exact flow).");
+  }
+  L.push("- Positional style rules (`:last-child`, `tr:last-child td`) appear in the Compiled CSS");
+  L.push("  where a sibling/last-row differs (e.g. a table's last row dropping its bottom border)");
+  L.push("  — apply them as written.");
   L.push("");
   L.push("## Compiled CSS (use verbatim — guarantees the style-token layer)");
   L.push("```css");

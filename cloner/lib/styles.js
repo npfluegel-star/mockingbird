@@ -185,6 +185,12 @@ export function pruneTree(node) {
   if (node.type) out.type = node.type;
   if (node.name) out.name = node.name;
   if (node.href) out.href = node.href;
+  // validation wiring: the error element's target field + the form's novalidate flag must
+  // survive pruning so the skeleton shows `<div class="error" data-error="name">` and the
+  // 422 render flow is reproducible (otherwise the validation probes capture-fail).
+  if (node.dataError) out.dataError = node.dataError;
+  if (node.ariaInvalid) out.ariaInvalid = node.ariaInvalid;
+  if (node.noValidate) out.noValidate = node.noValidate;
   if (node.text) out.text = node.text;
   const kids = (node.children || []).map(pruneTree).filter(Boolean);
   if (kids.length) out.children = kids;

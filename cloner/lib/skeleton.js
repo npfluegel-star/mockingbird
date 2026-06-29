@@ -20,6 +20,10 @@ function openTag(node) {
   if (node.type) a.push(`type="${node.type}"`);
   if (node.name) a.push(`name="${node.name}"`);
   if (node.href) a.push(`href="${node.href === "#" ? "#" : "{{href}}"}"`);
+  // validation wiring (surfaces the exact error element + field mapping to the builder)
+  if (node.dataError) a.push(`data-error="${node.dataError}"`);
+  if (node.ariaInvalid) a.push(`aria-invalid="${node.ariaInvalid}"`);
+  if (node.noValidate) a.push("novalidate");
   return `<${node.tag}${a.length ? " " + a.join(" ") : ""}>`;
 }
 
