@@ -21,6 +21,8 @@ test("drops Google ad / tracking PATHS (the notes/automationexercise pollution)"
   assert.equal(isAppEndpoint("/socket.io/?EIO=4&transport=polling"), false);
   assert.equal(isAppEndpoint("/dbm/vast"), false);
   assert.equal(isAppEndpoint("/ads/viewable/x/GTND427YCVSIV27WF6B4"), false); // Carbon/BuySellAds
+  assert.equal(isAppEndpoint("/$rpc/google.internal.waa.v1.Waa/GenerateIT"), false); // reCAPTCHA/WAA
+  assert.equal(isAppEndpoint("/recaptcha/api2/reload"), false);
   // a legit path that merely CONTAINS "ads" as a substring is kept
   assert.equal(isAppEndpoint("/downloads/file.bin"), true);
   assert.equal(isAppEndpoint("/api/threads"), true);

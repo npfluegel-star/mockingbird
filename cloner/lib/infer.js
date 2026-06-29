@@ -81,6 +81,7 @@ export function isAppEndpoint(urlPath, host) {
   // doubleclick, gen_204 beacons, socket.io polling) — not a site's own REST surface.
   if (/\/(ads|adservice|pagead|sodar|getconfig|gampad|adview|gen_204|dbm|videoplayback|doubleclick|googlesyndication|googleadservices|socket\.io)(\/|$)/i.test(p)) return false;
   if (/^\/el\/[A-Za-z0-9_-]{16,}/.test(p)) return false; // Google ad event-logging beacons
+  if (/google\.internal|recaptcha|\/\$rpc\//i.test(p)) return false; // reCAPTCHA / WAA bot-detection RPCs
   return true;
 }
 
