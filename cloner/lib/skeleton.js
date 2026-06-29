@@ -29,9 +29,36 @@ function openTag(node) {
 
 const VOID = new Set(["img", "input", "br", "hr", "meta", "link", "source", "area"]);
 
-// signature used to detect consecutive repeated siblings (same tag + class shape)
+// shallow signature (tag + class shape) — identity of a single element
 function sig(node) {
   return node.tag + "|" + classesOf(node).slice().sort().join(".");
+}
+// DEEP structural signature (tag + classes, recursively, ignoring text) — two nodes share it
+// only if their whole subtrees have the same shape. Collapsing repeats must use THIS, not the
+// shallow sig: siblings can share a top-level tag but hold completely different subtrees, and
+// collapsing those would DROP content (e.g. a tr wrapping a 30-row table vs an empty spacer tr).
+const _deepCache = new WeakMap();
+function deepSig(node) {
+  if (_deepCache.has(node)) return _deepCache.get(node);
+  const kids = node.children || [];
+  const s = sig(node) + (kids.length ? "(" + kids.map(deepSig).join(",") + ")" : "");
+  _deepCache.set(node, s);
+  return s;
+}
+
+const MAX_PERIOD = 8; // largest repeating group size we detect
+
+// Are the p-element blocks starting at a and b STRUCTURALLY identical (deep signature)?
+function blockEq(kids, a, b, p) {
+  for (let t = 0; t < p; t++) if (deepSig(kids[a + t]) !== deepSig(kids[b + t])) return false;
+  return true;
+}
+// How many consecutive identical p-blocks start at i (>=1).
+function periodRun(kids, i, p) {
+  if (i + p > kids.length) return 0;
+  let blocks = 1;
+  while (i + (blocks + 1) * p <= kids.length && blockEq(kids, i, i + blocks * p, p)) blocks++;
+  return blocks;
 }
 
 export function treeToSkeleton(node, depth = 0) {
@@ -43,21 +70,32 @@ export function treeToSkeleton(node, depth = 0) {
   const text = node.text ? "{{text}}" : "";
   if (!kids.length) return `${pad}${open}${text}</${node.tag}>`;
 
-  // collapse runs of >=3 consecutive same-signature siblings
+  // Collapse repeated siblings — not just consecutive identical elements (period 1) but a
+  // repeating GROUP of P elements (period P), e.g. a table whose rows cycle
+  // [story, subtext, spacer] × N. Without this, alternating/nested tables are under-conveyed
+  // and the clone under-builds them. Showing the group ONCE + a count also bounds the brief.
+  const cpad = "  ".repeat(depth + 1);
   const lines = [];
   let i = 0;
   while (i < kids.length) {
-    let j = i + 1;
-    while (j < kids.length && sig(kids[j]) === sig(kids[i])) j++;
-    const run = j - i;
-    if (run >= 3) {
-      lines.push(`${"  ".repeat(depth + 1)}<!-- repeat the next block ×${run} -->`);
-      lines.push(treeToSkeleton(kids[i], depth + 1));
-    } else {
-      for (let k = i; k < j; k++) lines.push(treeToSkeleton(kids[k], depth + 1));
+    // pick the period (1..MAX) that covers the most elements with >=2 repeats (>=3 for p=1)
+    let best = { p: 1, blocks: 1, coverage: 1 };
+    for (let p = 1; p <= MAX_PERIOD && i + p <= kids.length; p++) {
+      const blocks = periodRun(kids, i, p);
+      const coverage = blocks * p;
+      const enough = p === 1 ? blocks >= 3 : blocks >= 2 && coverage >= 3;
+      if (enough && coverage > best.coverage) best = { p, blocks, coverage };
     }
-    i = j;
+    if (best.coverage >= 3 && (best.p > 1 || best.blocks >= 3)) {
+      const label = best.p === 1 ? `the next block ×${best.blocks}` : `the next ${best.p} elements as a group ×${best.blocks}`;
+      lines.push(`${cpad}<!-- repeat ${label} -->`);
+      for (let t = 0; t < best.p; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1));
+      i += best.blocks * best.p;
+    } else {
+      lines.push(treeToSkeleton(kids[i], depth + 1));
+      i += 1;
+    }
   }
-  const inner = (text ? `${"  ".repeat(depth + 1)}${text}\n` : "") + lines.join("\n");
+  const inner = (text ? `${cpad}${text}\n` : "") + lines.join("\n");
   return `${pad}${open}\n${inner}\n${pad}</${node.tag}>`;
 }

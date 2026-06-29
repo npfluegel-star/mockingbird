@@ -1,0 +1,40 @@
+// treeToSkeleton must convey PERIODIC sibling repetition (a repeating GROUP of N elements,
+// e.g. HN's [story-row, subtext-row, spacer-row] × 30), not only consecutive identical runs.
+// Otherwise a deeply-nested/alternating table collapses to a tiny count and the clone
+// under-builds it (HN front page: 30 stories → 4 rows, structural 0.11).
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { treeToSkeleton } from "../cloner/lib/skeleton.js";
+
+// pruneTree-shaped node: { tag, selector, children }
+const node = (tag, cls, children = []) => ({ tag, selector: cls ? "." + cls : tag, children });
+
+test("collapses a period-3 group repeated many times into one group + a count", () => {
+  const kids = [];
+  for (let i = 0; i < 30; i++) {
+    kids.push(node("tr", "athing"), node("tr", null), node("tr", "spacer"));
+  }
+  const tbody = node("tbody", null, kids);
+  const out = treeToSkeleton(tbody);
+  // the count must be conveyed (×30), not under-reported as ×3/×4
+  assert.match(out, /×30/, `expected a ×30 group marker, got:\n${out}`);
+  // and the skeleton must NOT inline all 90 rows (it shows the group ONCE)
+  const trCount = (out.match(/<tr/g) || []).length;
+  assert.ok(trCount <= 6, `group should be shown once (≈3 <tr>), got ${trCount}`);
+  // all three row variants of the group are represented
+  assert.match(out, /class="athing"/);
+  assert.match(out, /class="spacer"/);
+});
+
+test("preserves the existing consecutive-run collapse (period 1)", () => {
+  const ul = node("ul", null, [node("li", null), node("li", null), node("li", null), node("li", null)]);
+  const out = treeToSkeleton(ul);
+  assert.match(out, /×4/, `expected ×4 for a 4-li run, got:\n${out}`);
+});
+
+test("does not collapse a short non-repeating list", () => {
+  const div = node("div", null, [node("h1", null), node("p", null)]);
+  const out = treeToSkeleton(div);
+  assert.ok(!/repeat/.test(out), "a 2-element non-repeat list must not be collapsed");
+});

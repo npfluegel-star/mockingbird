@@ -1477,13 +1477,36 @@ tr:last-child td.cell-name {
           </tr>
         </thead>
         <tbody>
-          <!-- repeat the next block ×4 -->
           <tr>
             <td class="cell-name">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td>
               <span class="badge badge-Active">{{text}}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="cell-name">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td>
+              <span class="badge badge-Lead">{{text}}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="cell-name">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td>
+              <span class="badge badge-Active">{{text}}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="cell-name">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td>
+              <span class="badge badge-Archived">{{text}}</span>
             </td>
           </tr>
         </tbody>
@@ -1553,11 +1576,22 @@ tr:last-child td.cell-name {
       <a class="btn btn-secondary" href="{{href}}">{{text}}</a>
     </div>
     <form class="card" id="contact-form" novalidate>
-      <!-- repeat the next block ×5 -->
+      <!-- repeat the next block ×3 -->
       <div class="field">
         <label>{{text}}</label>
         <input id="f-name" type="text" name="name">
         <div class="error" data-error="name"></div>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <select id="f-status" name="status">
+          <!-- repeat the next block ×3 -->
+          <option>{{text}}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <textarea id="f-notes" name="notes"></textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">{{text}}</button>
@@ -1583,11 +1617,22 @@ tr:last-child td.cell-name {
       <a class="btn btn-secondary" href="{{href}}">{{text}}</a>
     </div>
     <form class="card" id="contact-form" novalidate>
-      <!-- repeat the next block ×5 -->
+      <!-- repeat the next block ×3 -->
       <div class="field">
         <label>{{text}}</label>
         <input id="f-name" type="text" name="name">
         <div class="error" data-error="name"></div>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <select id="f-status" name="status">
+          <!-- repeat the next block ×3 -->
+          <option>{{text}}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <textarea id="f-notes" name="notes"></textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">{{text}}</button>
@@ -1613,11 +1658,22 @@ tr:last-child td.cell-name {
       <a class="btn btn-secondary" href="{{href}}">{{text}}</a>
     </div>
     <form class="card" id="contact-form" novalidate>
-      <!-- repeat the next block ×5 -->
+      <!-- repeat the next block ×3 -->
       <div class="field">
         <label>{{text}}</label>
         <input id="f-name" type="text" name="name">
         <div class="error" data-error="name">{{text}}</div>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <select id="f-status" name="status">
+          <!-- repeat the next block ×3 -->
+          <option>{{text}}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <textarea id="f-notes" name="notes"></textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">{{text}}</button>
@@ -1648,10 +1704,7 @@ tr:last-child td.cell-name {
         <dd>
           <span class="badge badge-Active">{{text}}</span>
         </dd>
-        <dt>{{text}}</dt>
-        <dd>{{text}}</dd>
-        <dt>{{text}}</dt>
-        <dd>{{text}}</dd>
+        <!-- repeat the next 2 elements as a group ×3 -->
         <dt>{{text}}</dt>
         <dd>{{text}}</dd>
         <dt>{{text}}</dt>
@@ -1681,11 +1734,22 @@ tr:last-child td.cell-name {
       <a class="btn btn-secondary" href="{{href}}">{{text}}</a>
     </div>
     <form class="card" id="contact-form" novalidate>
-      <!-- repeat the next block ×5 -->
+      <!-- repeat the next block ×3 -->
       <div class="field">
         <label>{{text}}</label>
         <input id="f-name" type="text" name="name">
         <div class="error" data-error="name"></div>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <select id="f-status" name="status">
+          <!-- repeat the next block ×3 -->
+          <option>{{text}}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <textarea id="f-notes" name="notes">{{text}}</textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">{{text}}</button>
@@ -1711,11 +1775,22 @@ tr:last-child td.cell-name {
       <a class="btn btn-secondary" href="{{href}}">{{text}}</a>
     </div>
     <form class="card" id="contact-form" novalidate>
-      <!-- repeat the next block ×5 -->
+      <!-- repeat the next block ×3 -->
       <div class="field">
         <label>{{text}}</label>
         <input id="f-name" type="text" name="name">
         <div class="error" data-error="name"></div>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <select id="f-status" name="status">
+          <!-- repeat the next block ×3 -->
+          <option>{{text}}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <textarea id="f-notes" name="notes">{{text}}</textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">{{text}}</button>
@@ -1741,11 +1816,22 @@ tr:last-child td.cell-name {
       <a class="btn btn-secondary" href="{{href}}">{{text}}</a>
     </div>
     <form class="card" id="contact-form" novalidate>
-      <!-- repeat the next block ×5 -->
+      <!-- repeat the next block ×3 -->
       <div class="field">
         <label>{{text}}</label>
         <input id="f-name" type="text" name="name">
         <div class="error" data-error="name">{{text}}</div>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <select id="f-status" name="status">
+          <!-- repeat the next block ×3 -->
+          <option>{{text}}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{text}}</label>
+        <textarea id="f-notes" name="notes">{{text}}</textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit">{{text}}</button>
@@ -1776,10 +1862,7 @@ tr:last-child td.cell-name {
         <dd>
           <span class="badge badge-Lead">{{text}}</span>
         </dd>
-        <dt>{{text}}</dt>
-        <dd>{{text}}</dd>
-        <dt>{{text}}</dt>
-        <dd>{{text}}</dd>
+        <!-- repeat the next 2 elements as a group ×3 -->
         <dt>{{text}}</dt>
         <dd>{{text}}</dd>
         <dt>{{text}}</dt>
@@ -1824,13 +1907,28 @@ tr:last-child td.cell-name {
           </tr>
         </thead>
         <tbody>
-          <!-- repeat the next block ×3 -->
           <tr>
             <td class="cell-name">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td class="cell-muted">{{text}}</td>
             <td>
               <span class="badge badge-Lead">{{text}}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="cell-name">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td>
+              <span class="badge badge-Active">{{text}}</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="cell-name">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td class="cell-muted">{{text}}</td>
+            <td>
+              <span class="badge badge-Archived">{{text}}</span>
             </td>
           </tr>
         </tbody>
@@ -1860,10 +1958,7 @@ tr:last-child td.cell-name {
         <dd>
           <span class="badge badge-Active">{{text}}</span>
         </dd>
-        <dt>{{text}}</dt>
-        <dd>{{text}}</dd>
-        <dt>{{text}}</dt>
-        <dd>{{text}}</dd>
+        <!-- repeat the next 2 elements as a group ×3 -->
         <dt>{{text}}</dt>
         <dd>{{text}}</dd>
         <dt>{{text}}</dt>
