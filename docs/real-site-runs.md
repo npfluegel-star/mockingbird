@@ -325,6 +325,34 @@ decided HN's CSS was browser defaults and skipped inlining it; a one-line conver
   brief should state, in the runnability rules, that the Compiled CSS MUST be embedded verbatim
   even when it looks default-ish.
 
+## Run 11 — batch 5 (forms / news / semantic HTML), all three near-clean (2026-06-29)
+
+Batch 5 stressed new surfaces: a Bootstrap CHECKOUT FORM, lite.cnn.com (minimal news list +
+articles), and pico.sh (semantic-HTML site). **All three graded structural-pass + behavioral
+1.0 with style-token in the high 0.9s** — the engine now handles forms, content lists, and
+semantic markup near-cleanly out of the box.
+
+| Site | structural | style-token | behavioral | signal |
+|---|---|---|---|---|
+| **Bootstrap checkout** (form) | **1.0** all 3 | 0.993 | 1.0 | form/select/radio recovered; `appearance` fix below |
+| **lite.cnn.com** (news) | ~1.0 all 5 | 0.978–0.999 | 1.0 | 100 headline cards + article paragraphs reproduced exactly |
+| **pico.sh** (semantic) | 0.94–1.0 all 5 | 0.989–0.999 | 1.0 | reCAPTCHA filter below; `+N more` budget markers reproduced |
+
+**Two fixes (each unit-tested):**
+1. **reCAPTCHA / WAA RPC filter** — pico's lone "endpoint" was `POST /$rpc/google.internal.
+   waa.v1.Waa/GenerateIT` (Google bot-detection). Added `google.internal` / `recaptcha` /
+   `$rpc` path patterns. pico endpoints 1 → 0, behavioral clean.
+2. **`appearance` capture** — Bootstrap's checkout radios/checkboxes use `appearance:none` + an
+   authored border; without capturing `appearance`, the recovered `.form-check-input` rule
+   lacked it, so a clone applying a border to a NATIVE control was ignored (computed border
+   0px). Adding `appearance` to STYLE_PROPS + EMIT_PROPS lets custom-styled checkboxes / radios
+   / selects reproduce (the recovered rule now carries `appearance:none` + the 1px border).
+
+After 5 batches (15 real sites), the residual style-token gap is consistently in the high 0.9s
+and dominated by one-shot builder placement variance + a thin tail of deep contextual font
+cascades — both of which the conformance loop converges. Structural and behavioral are clean or
+near-clean across tables, lists, cards, forms, SPAs, and semantic HTML.
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
