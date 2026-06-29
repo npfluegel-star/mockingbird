@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-29T23:14:51.994Z",
+  "checkedAt": "2026-06-29T23:25:45.976Z",
   "summary": {
     "total": 12,
     "passed": 0,
@@ -1093,7 +1093,7 @@
                 610,
                 23
               ],
-              "ratio": 0.054
+              "ratio": 0.048
             }
           ]
         },

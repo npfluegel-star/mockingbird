@@ -7,6 +7,10 @@ export const STYLE_PROPS = [
   "display",
   "position",
   "boxSizing",
+  // appearance: custom-styled form controls (checkboxes/radios/selects with `appearance:none`
+  // + an authored border) can't be reproduced without it — applying a border to a NATIVE
+  // control is ignored, so the computed border stays 0px and the clone shows a native widget.
+  "appearance",
   "width",
   "height",
   "marginTop",
