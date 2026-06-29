@@ -51,6 +51,19 @@ export function normalizePath(rawPath) {
   return { path: norm, query };
 }
 
+// Is this a real APP API endpoint, vs static assets / i18n bundles / CDN + analytics
+// infra? Shared so the API contract, the per-screen call list, AND the behavioral grader
+// all agree — otherwise a site's analytics beacons (which a clone never fires) sink the
+// behavioral layer and pollute the brief.
+export function isAppEndpoint(urlPath) {
+  const p = (urlPath || "").split("?")[0];
+  if (/^\/cdn-cgi\//i.test(p)) return false; // Cloudflare / CDN infrastructure
+  if (/\/(assets|i18n|locales?|static)\//i.test(p)) return false; // bundles, translations
+  if (/\.(js|mjs|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|map|json)$/i.test(p)) return false; // asset/data files
+  if (/\/(rum|analytics|telemetry|beacon|collect|pixel|gtag|gtm)(\/|$)/i.test(p)) return false; // analytics
+  return true;
+}
+
 // ---- API contract recovery --------------------------------------------------
 
 // Build a per-endpoint contract from all captured network entries.

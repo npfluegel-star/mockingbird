@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
-import { inferType, mergeTypes, normalizePath, renderType } from "../../cloner/lib/infer.js";
+import { inferType, mergeTypes, normalizePath, renderType, isAppEndpoint } from "../../cloner/lib/infer.js";
 
 // ---- structural: compare component-tree shape (tags + class selectors + text) ----
 
@@ -307,6 +307,7 @@ function shapeOf(entries) {
   // key: METHOD normalizedPath -> { statuses:Set, responseShape per status }
   const m = new Map();
   for (const e of entries) {
+    if (!isAppEndpoint(e.url)) continue; // ignore assets/i18n/analytics a clone never fires
     const { path } = normalizePath(e.url);
     const key = `${e.method} ${path}`;
     let rec = m.get(key);

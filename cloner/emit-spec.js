@@ -9,7 +9,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildApiContract, buildDataModel, renderType } from "./lib/infer.js";
+import { buildApiContract, buildDataModel, renderType, isAppEndpoint } from "./lib/infer.js";
 import { recoverStylesheet, recoverDesignTokens, pruneTree } from "./lib/styles.js";
 import { inferSeedState, inferValidation } from "./lib/observe.js";
 import { computeOracleHashes } from "./lib/oracle.js";
@@ -86,7 +86,9 @@ async function main() {
     name: p.meta.name,
     route: routeOf(p.meta),
     interactions: describeInteractions(p.meta),
-    apiCalls: p.network.map((n) => `${n.method} ${n.url} -> ${n.status}`),
+    // only real app calls — drop assets/i18n/analytics so the brief and behavioral grade
+    // aren't polluted by beacons a clone never fires.
+    apiCalls: p.network.filter((n) => isAppEndpoint(n.url)).map((n) => `${n.method} ${n.url} -> ${n.status}`),
     screenshot: `reference/${p.meta.id}.png`,
     componentTree: pruneTree(p.tree),
   }));
@@ -170,16 +172,6 @@ function suggestProbe(collection, verb) {
     case "DELETE": return `DELETE ${collection}/:id`;
     default: return `${verb} ${collection}`;
   }
-}
-
-// Is this a real APP API endpoint, vs static assets / i18n bundles / CDN+analytics infra?
-function isAppEndpoint(urlPath) {
-  const p = (urlPath || "").split("?")[0];
-  if (/^\/cdn-cgi\//i.test(p)) return false; // Cloudflare / CDN infrastructure
-  if (/\/(assets|i18n|locales?|static)\//i.test(p)) return false; // bundles, translations
-  if (/\.(js|mjs|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|map)$/i.test(p)) return false; // asset files
-  if (/\/(rum|analytics|telemetry|beacon|collect|pixel|gtag|gtm)(\/|$)/i.test(p)) return false; // analytics
-  return true;
 }
 
 function buildCoverage(apiContract, screens) {
