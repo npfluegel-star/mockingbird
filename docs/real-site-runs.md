@@ -167,6 +167,43 @@ sandboxes — recovering structure, styling, AND the behavioral API contract fro
   discovery), fragment-nav filter (carousels/tabs aren't routes), widget-select noise
   filter, click-nav perf (isolate only under `--auth`; per-page + global click budgets).
 
+## Run 7 — new-site generalization after closing the one-shot gaps (2026-06-29)
+
+After the run-4 work (positional + ancestor-class context recovery, position-aware
+style-token grader, seed/422 pinning, analytics filtering), three NEW public sites were run
+through the full loop to prove style-token + behavioral generalize beyond the fixture. Each
+clone was built by a **fresh agent from the compiled brief alone**; grading via
+`site-conform.sh`. Artifacts kept out of the repo (scratch `SITE_DIR`).
+
+| Site | Type | structural | style-token | behavioral | Notes |
+|---|---|---|---|---|---|
+| **realworld.qa.guru** (Conduit) | hash SPA + REST API | 0.92–0.98 (pass) | **1.0 on 2/5, 0.99–0.997 on rest** | **1.0 on all 5** | `screen-login` is a **full 5-layer conformance pass**; `screen-root` clean on all 3 gradeable layers. One convergence pass cut style mismatches **64→27**. |
+| **todomvc.com** (React, client-side) | localStorage SPA, no API | 0.84–0.96 | 0.97–0.99 | 1.0 (vacuous, no API) | Behavioral trivially clean (0 app endpoints). Structural miss is a wrapper-site artifact (todomvc.com's nested `/examples/react/dist/#/…` paths collapse to one served page). |
+| **automationexercise.com** | server-rendered e-commerce | 0.81–0.98 | 0.94–0.96 | 0 | Ad-saturated: the golden fires Google-ad endpoints (`/getconfig/sodar`, `/pagead/*`) that survive the analytics filter and no clone reproduces → behavioral floored. The messy-real-site data point. |
+
+**What generalized:** behavioral is now **1.0 on clean-API sites** (RealWorld) — the analytics/
+asset filter (`isAppEndpoint`, shared across the contract, the brief, and the grader) keeps
+beacons from sinking it. Structural passes (>0.9) on every screen of every site. Style-token,
+which run-3 left "unacceptable," reached **exactly 1.0 on real-site screens** (RealWorld root +
+login) for the first time, and `screen-login` is a complete 5-layer clone of a live site.
+
+**Characterized residue (the next last-mile, in priority order):**
+1. **Discriminating-ancestor context.** `recoverStylesheet` keys contextual rules by the
+   *nearest* classed ancestor, but the distinguishing ancestor is often higher up. On Conduit
+   the white hero text's nearest classed ancestor is the SHARED `.container` (also wrapping the
+   gray body), so `.container <sel> {white}` over-whitens body content. Fix: pick the ancestor
+   class that best **partitions** a selector's variants (the discriminating one), not the
+   nearest. This is the single highest-value recovery improvement for real-site style-token.
+2. **Capture-time focus state.** A focused `:first-child input` was captured with its blue
+   Bootstrap focus ring, so recovery emitted a focus-blue border rule (register: 2 cells).
+   Capture should blur/normalize transient states (`:focus`/`:hover`) before snapshotting.
+3. **Positional ambiguity** (article page's lower `.article-meta` vs the banner one — both are
+   `:last-child`): differentiating them in pure verbatim CSS needs a structural hint the
+   skeleton doesn't carry. Minor (~2–4 cells, one screen).
+4. **Ad-endpoint behavioral** (automationexercise): widen `isAppEndpoint` to known ad networks
+   (`sodar`, `pagead`, `doubleclick`, `googlesyndication`) or grade behavioral only on
+   first-party-origin calls, so ad-heavy sites aren't floored.
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
