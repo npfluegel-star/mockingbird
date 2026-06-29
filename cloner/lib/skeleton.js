@@ -72,6 +72,8 @@ function deepSig(node, families, cache) {
 const MAX_PERIOD = 8; // largest repeating group size we detect
 const SHALLOW_RUN_BUDGET = 12; // a run this long of same-shallow-sig siblings that didn't
 const SHALLOW_RUN_SHOWN = 3; //   collapse exactly is shown as a few reps + a "+N more" count
+const LEAF_RUN_BUDGET = 20; // a long run of LEAF siblings (mixed inline elements / code tokens)
+const isLeaf = (node) => !(node.children && node.children.length);
 
 // Are the p-element blocks starting at a and b STRUCTURALLY identical (deep signature)?
 function blockEq(kids, a, b, p, fam, cache) {
@@ -127,12 +129,24 @@ export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
       const ssig = sig(kids[i], fam);
       let j = i + 1;
       while (j < kids.length && sig(kids[j], fam) === ssig) j++;
-      const run = j - i;
+      let run = j - i;
+      let note = `\`${ssig}\` siblings (structure varies row-to-row`;
+      // fallback: a long run of LEAF siblings (code tokens / mixed inline elements) whose
+      // CLASSES vary, so they share no shallow sig — bound them too (leaves carry little
+      // structure, so a few representatives + a count is faithful enough).
+      if (run < SHALLOW_RUN_BUDGET && isLeaf(kids[i])) {
+        let jl = i + 1;
+        while (jl < kids.length && isLeaf(kids[jl])) jl++;
+        if (jl - i >= LEAF_RUN_BUDGET) {
+          run = jl - i;
+          note = `inline/leaf elements (mixed classes — e.g. code tokens`;
+        }
+      }
       if (run >= SHALLOW_RUN_BUDGET) {
         const shown = Math.min(SHALLOW_RUN_SHOWN, run);
         for (let t = 0; t < shown; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1, fam, cache));
-        lines.push(`${cpad}<!-- +${run - shown} more \`${ssig}\` siblings (structure varies row-to-row — reproduce ~this many, like the above) -->`);
-        i = j;
+        lines.push(`${cpad}<!-- +${run - shown} more ${note} — reproduce ~this many, like the above) -->`);
+        i += run;
       } else {
         lines.push(treeToSkeleton(kids[i], depth + 1, fam, cache));
         i += 1;

@@ -56,6 +56,21 @@ test("budgets a long run of same-shallow-sig siblings whose DEEP structure varie
   assert.ok(trCount <= 4, `should show ≤3 representative rows, got ${trCount}`);
 });
 
+test("budgets a long run of LEAF siblings with varying classes (code tokens)", () => {
+  // syntax-highlighted code: hundreds of `<span class="token TYPE">` leaves with DIFFERENT
+  // type classes (keyword/string/punctuation) — they neither collapse nor hit the same-sig
+  // budget. A long run of leaves must still be bounded to a few reps + a count.
+  // APERIODIC token classes (no repeating group) so the exact collapse can't catch them —
+  // this is the case the leaf-budget exists for (real highlighted code mixes types irregularly).
+  const tok = (cls) => ({ tag: "span", selector: ".token." + cls, children: [] });
+  const seq = "keyword string punct op fn comment keyword keyword string fn op keyword string punct comment fn op string keyword fn comment op punct keyword string fn keyword op string comment fn punct keyword op fn string keyword comment op".split(" ");
+  const kids = seq.map(tok);
+  const out = treeToSkeleton({ tag: "code", selector: ".language-js", children: kids });
+  assert.match(out, /\+\d+ more/, `expected a "+N more" budget marker for the token run, got:\n${out.slice(0, 300)}`);
+  const spanCount = (out.match(/<span/g) || []).length;
+  assert.ok(spanCount <= 5, `should show ≤3-ish representative tokens, got ${spanCount}`);
+});
+
 test("does not collapse a short non-repeating list", () => {
   const div = node("div", null, [node("h1", null), node("p", null)]);
   const out = treeToSkeleton(div);
