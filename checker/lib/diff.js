@@ -157,6 +157,20 @@ function valEq(want, got, tol) {
 const FORM_TAGS = new Set(["input", "select", "option", "textarea", "button"]);
 const UA_NOISE_PROPS = new Set(["fontFamily", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]);
 
+// SVG-namespace elements (icons/shapes) inherit typography + box props from context but
+// render no text and aren't laid out by the box model — those values are noise. `color` IS
+// kept: SVG fills via `currentColor`, so it's a real faithfulness signal.
+const SVG_TAGS = new Set([
+  "svg", "use", "path", "g", "defs", "symbol", "circle", "rect", "line", "polyline", "polygon",
+  "ellipse", "clippath", "lineargradient", "radialgradient", "stop", "mask", "pattern", "marker",
+  "text", "textpath", "tspan", "title", "desc", "filter",
+]);
+const SVG_NOISE_PROPS = new Set([
+  "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "textTransform",
+  "textDecorationLine", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "gap",
+  "borderBottomWidth", "borderBottomStyle", "borderTopColor", "borderBottomColor", "borderRadius", "boxShadow",
+]);
+
 // A POSITIONAL suffix so the same element in a different sibling/ancestor position lands
 // in its own bucket — `.cell` vs `.cell@pl` (parent is last child). Without this, a
 // positional value (last-row border removal) makes the selector multi-valued and gets
@@ -184,9 +198,11 @@ function collectValueSets(tree) {
     }
     const s = node.styles || {};
     const isForm = FORM_TAGS.has(node.tag);
+    const isSvg = SVG_TAGS.has(node.tag);
     for (const p of [...EXACT_PROPS, ...TOLERANCE_PROPS]) {
       if (s[p] === undefined) continue;
       if (isForm && UA_NOISE_PROPS.has(p)) continue; // UA-default-dominated; not authored
+      if (isSvg && SVG_NOISE_PROPS.has(p)) continue; // SVG shapes: typography/box props are noise (keep color)
       let set = pm.get(p);
       if (!set) {
         set = new Set();
