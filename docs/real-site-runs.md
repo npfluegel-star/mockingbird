@@ -353,6 +353,37 @@ and dominated by one-shot builder placement variance + a thin tail of deep conte
 cascades — both of which the conformance loop converges. Structural and behavioral are clean or
 near-clean across tables, lists, cards, forms, SPAs, and semantic HTML.
 
+## Run 12 — batch 6 (code blocks / Tailwind / kitchen-sink HTML) (2026-06-29)
+
+Batch 6 stressed three new surfaces: prismjs.com (syntax-highlighted code), hyperui.dev
+(Tailwind atomic classes), simplecss.org/demo (every HTML element).
+
+| Site | structural | style-token | behavioral | signal |
+|---|---|---|---|---|
+| **simplecss demo** (kitchen-sink) | **1.0** all 5 | 0.99–0.996 | 1.0 | broad element coverage, near-clean |
+| **hyperui** (Tailwind) | 1.0 all 4 | 0.84 → (escape fix below) | 1.0 | special-char-class fix; one screen fully clean |
+| **prismjs** (code) | mixed | 0.93–0.98 | mixed | the cloneability LIMIT (below) |
+
+**Three fixes (each unit-tested):**
+1. **Leaf-run skeleton budget** — syntax-highlighted code produces thousands of leaf
+   `<span class="token TYPE">` with VARYING type classes; they neither collapse nor hit the
+   same-shallow-sig budget. A run of ≥20 leaf siblings is now bounded to a few reps + a count
+   (prism brief 1117 → 771KB). The marker also CAPS the suggested reproduction count (~30, not
+   all N) so a builder doesn't recreate a pathological 21k-node page.
+2. **CSS-escape special-char classes** — Tailwind classes (`bg-white/85`, `hover:opacity-80`,
+   `[&_.ea-body]:flex`) made the compiled selector INVALID CSS (`.bg-white/85 {…}`), so the
+   rule silently never applied and hyperui's component pages rendered DEFAULT styles
+   (style-token ~0.84). Escaping `[^\w-]` in each class token when building `qsel`/`ctxSel`
+   makes the emitted selectors valid; the HTML class attribute still uses the raw names.
+3. **reCAPTCHA/WAA + appearance** (carried from batch 5) continue to hold.
+
+**The cloneability limit (prismjs).** A page with **21,491 token spans** is pathological:
+faithful reproduction makes a DOM so heavy the clone screenshot capture crashes
+("Protocol error"), while a bounded clone mismatches the structural node count. Syntax-
+highlighted pages at that scale sit at the edge of what one-shot cloning can do cleanly; the
+leaf-budget + marker-cap keep the brief and clone bounded, trading exact token count (not a
+meaningful signal for placeholder code) for a runnable, gradeable clone.
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
