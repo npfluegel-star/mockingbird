@@ -74,3 +74,37 @@ specific and known:
 Both are concrete next steps; neither is a dead end. The one-shot pipeline (`oneshot.js`)
 is the durable artifact, and the gap analysis above is the to-do list to reach a clean
 one-shot.
+
+## Fixture — run 3 (enhanced brief: :last-child CSS + behavior/state details)
+
+Both enhancements measurably helped:
+- The seed-state rule fixed the filtered list: `screen-root--select-lead` **0.75 → 0.984**.
+- **behavioral: still 1.0** everywhere; **style-token: 0.98–1.0** (the `.cell-muted:last-child`
+  rule landed); **structural: 0.96–1.0** on most screens.
+- Remaining: two validation probes still capture-fail (the exact submit-button selector +
+  error-render flow isn't fully pinned by the brief), and style-token's zero-mismatch bar
+  trips on the deeper `tr:last-child td` grandparent-positional CSS that direct-last-child
+  recovery doesn't catch.
+
+| Layer | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| behavioral | 1.0 | 1.0 | **1.0** |
+| style-token | 0.97–1.0 | 0.97–1.0 | **0.98–1.0** |
+| structural | 0.87–1.0 | 0.75–1.0 | **0.96–1.0** |
+| clean pass (all 5) | 0/12 | 0/12 | 0/12 |
+
+## Final conclusion
+
+**It substantially comes to fruition.** From the compiled brief alone — no grader, no
+oracle, no repo access — a *fresh* agent recreates a **working app with the behavioral API
+contract reproduced perfectly and ~96–100% of structure/styling, in a SINGLE pass** (6–7
+tool-uses, vs. the hundreds an iterating worker needs). The two targeted brief enhancements
+closed real gaps (the 0.75→0.984 jump). For the practical goal — one-shot a
+structurally-and-behaviorally-faithful clone — the findings ARE formatted in depth enough.
+
+A *perfectly clean* all-five-layers one-shot is not yet reliable, and the residue is now
+narrow and characterized: (a) grandparent-positional CSS (`tr:last-child td`) that
+single-representative recovery can't express, and (b) the exact interaction selectors +
+validation-render flow, which the brief should pin per-screen. These are the last-mile
+to-dos; everything else one-shots.
+
