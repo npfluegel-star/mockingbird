@@ -37,10 +37,40 @@ A fresh agent built a working SPA clone from the 43KB brief in **7 tool-uses, on
    position/pseudo variants. Until then, expect ~1–2 selector residuals on screens that
    surface them.
 
-## Takeaway
+## Fixture — run 2 (sharpened brief, fresh agent)
 
-The one-shot thesis substantially holds: a brief that inlines exactly what the grader
-checks gets a fresh agent to **behavioral-perfect and ~90%+ structural/style in a single
-pass** — vs. the iterating worker's hundreds of tool-uses on the same kind of site. A
-*clean* one-shot needs (1) the tag-fidelity emphasis (added) and (2) pseudo-class CSS
-recovery (the remaining gap).
+The tag-fidelity rules worked on their target: the agent used a real `<select>` +
+`<textarea>`, and form **structural rose 0.866 → 0.971** (clears the bar). But a fresh
+agent also exposed the honest ceiling on under-specified details:
+- **behavioral: still 1.0** on every graded probe.
+- **structural:** mostly 0.96–1.0, but the single-row filtered list dropped to **0.75** —
+  the agent invented its own per-scenario state model (synthetic single-Lead list with a
+  different shape), and two validation probes capture-failed because its 422 errors
+  rendered differently than the probe's wait selector expects.
+- **style-token: still 0.97–1.0** — the pseudo-class residuals persist.
+- **Clean pass: 0/12** again — different fresh agents make different reasonable-but-
+  imperfect choices on what the brief leaves implicit.
+
+## Conclusion — does it come to fruition?
+
+**Substantially yes, with a clear ceiling.** A brief that inlines exactly what the grader
+checks gets a *fresh* agent, in a SINGLE pass with no oracle access, to:
+- reproduce the **entire behavioral API contract perfectly** (1.0), and
+- land **~90%+ of structure and styling**,
+
+versus the hundreds of tool-uses an iterating worker needs on the same kind of site. The
+findings ARE "formatted in depth enough" for a strong one-shot.
+
+A *clean* (all-layers-pass) one-shot is not yet reliable, and the two remaining gaps are
+specific and known:
+1. **Pseudo-class CSS recovery** — the compiled CSS carries one representative style per
+   selector, so it can't express `:last-child`/state variants. The stylesheet recovery
+   would need to detect and emit them.
+2. **Explicit state + validation model in the brief** — agents currently guess at the
+   data lifecycle (seed counts, what each scenario's state should be) and at how
+   validation errors render. The brief should pin these down (seed data per scenario; the
+   exact error-element a 422 produces) so the agent doesn't improvise.
+
+Both are concrete next steps; neither is a dead end. The one-shot pipeline (`oneshot.js`)
+is the durable artifact, and the gap analysis above is the to-do list to reach a clean
+one-shot.
