@@ -91,8 +91,13 @@ export function recoverStylesheet(trees) {
         best = sig;
       }
     }
-    return { styles: JSON.parse(best), total };
+    return { styles: JSON.parse(best), total, count: bc };
   };
+  // a positional bucket only justifies a rule if the position RELIABLY predicts the value —
+  // i.e. one value dominates the bucket. A mixed bucket (white hero h1 on one screen, gray
+  // auth h1 on another, both `container:first-child`) means the position does NOT explain the
+  // difference, and emitting a rule would over-apply it.
+  const POSITION_DOMINANCE = 0.8;
 
   const out = [];
   const baseStyles = new Map(); // sel -> modal styles, to diff positional variants against
@@ -101,17 +106,34 @@ export function recoverStylesheet(trees) {
     baseStyles.set(sel, gen.styles);
     out.push({ selector: sel, tag: rec.tag, count: gen.total, styles: gen.styles });
   }
-  // positional variants — emit only the props that DIFFER from the base rule, as a real
-  // CSS selector the clone can apply verbatim.
+  // positional variants — emit, PER PROP, only the values that both DIFFER from the base rule
+  // AND are DOMINANT within the position bucket. Per-prop (not whole-blob) dominance is key:
+  // last-row cells share `border-bottom:none` but have different widths from different content,
+  // so a whole-blob check would wrongly reject the border rule; meanwhile a `container:first-
+  // child h1` that's white on a hero but gray on an auth page has NO dominant color → skipped.
   for (const [key, rec] of positional) {
     const at = key.indexOf("@");
     const sel = key.slice(0, at);
     const kind = key.slice(at + 1);
     const base = baseStyles.get(sel);
     if (!base) continue;
-    const variant = mostFrequent(rec.variants).styles;
+    let total = 0;
+    const propVals = new Map(); // prop -> Map(value -> count) across the bucket
+    for (const [sig, count] of rec.variants) {
+      total += count;
+      const st = JSON.parse(sig);
+      for (const p of Object.keys(st)) {
+        if (!propVals.has(p)) propVals.set(p, new Map());
+        const vm = propVals.get(p);
+        vm.set(st[p], (vm.get(st[p]) || 0) + count);
+      }
+    }
     const diffs = {};
-    for (const p of Object.keys(variant)) if (variant[p] !== base[p]) diffs[p] = variant[p];
+    for (const [p, vm] of propVals) {
+      let bv = null, bc = -1;
+      for (const [v, c] of vm) if (c > bc) { bc = c; bv = v; }
+      if (bv !== base[p] && bc / total >= POSITION_DOMINANCE) diffs[p] = bv;
+    }
     if (!Object.keys(diffs).length) continue;
     out.push({ selector: positionalCssSelector(sel, kind), tag: rec.tag, count: 0, styles: diffs, pseudo: kind });
   }

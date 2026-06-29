@@ -1845,15 +1845,6 @@
     }
   },
   {
-    "selector": "th:last-child",
-    "tag": "th",
-    "count": 0,
-    "styles": {
-      "width": "143.719px"
-    },
-    "pseudo": "self-last"
-  },
-  {
     "selector": "thead",
     "tag": "thead",
     "count": 3,
@@ -1959,24 +1950,6 @@
       "textTransform": "none",
       "textDecorationLine": "none"
     }
-  },
-  {
-    "selector": "tr:first-child",
-    "tag": "tr",
-    "count": 0,
-    "styles": {
-      "height": "44px"
-    },
-    "pseudo": "self-first"
-  },
-  {
-    "selector": "tr:last-child",
-    "tag": "tr",
-    "count": 0,
-    "styles": {
-      "height": "44px"
-    },
-    "pseudo": "self-last"
   },
   {
     "selector": "tr:last-child td",

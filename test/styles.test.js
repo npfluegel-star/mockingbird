@@ -58,6 +58,27 @@ test("self :last-child variant is still recovered for last-sibling differences",
   assert.equal(last.styles.textAlign, "right");
 });
 
+test("no positional rule when the position bucket is MIXED (position doesn't predict it)", () => {
+  // an h1 under a first-child container is WHITE on one screen (a hero) but GRAY on another
+  // (an auth page) — the position `container:first-child h1` does NOT predict the value, so
+  // emitting a white rule would wrongly whiten the auth heading. Must emit nothing positional.
+  const white = { color: "rgb(255, 255, 255)" };
+  const gray = { color: "rgb(55, 58, 60)" };
+  const heroScreen = n("div", ["page"], {}, [n("div", ["container"], {}, [n("h1", [], white)])]);
+  const authScreen = n("div", ["page"], {}, [
+    n("div", ["container"], {}, [n("h1", [], gray)]),
+    n("div", ["x"], {}, [n("h1", [], gray)]), // extra gray h1s so the BASE modal is gray
+    n("div", ["y"], {}, [n("h1", [], gray)]),
+  ]);
+  const sheet = recoverStylesheet([heroScreen, authScreen]);
+  const sels = sheet.map((r) => r.selector);
+  assert.equal(sheet.find((r) => r.selector === "h1").styles.color, "rgb(55, 58, 60)", "base h1 should be gray");
+  assert.ok(
+    !sels.some((s) => /container:first-child h1/.test(s)),
+    `position is mixed → must not emit a container:first-child h1 rule, got ${sels.filter((s) => s.includes("h1")).join(", ")}`
+  );
+});
+
 test("no positional rule emitted when nothing differs by position", () => {
   const uniform = { color: "rgb(0, 0, 0)", borderBottomWidth: "1px", borderBottomStyle: "solid" };
   const tree = tableTree([uniform, uniform, uniform]);
