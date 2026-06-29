@@ -115,6 +115,20 @@ every selector below resolve and every waited-for element appear.
 
 ## Compiled CSS (use verbatim — guarantees the style-token layer)
 ```css
+.toolbar input {
+  display: block;
+  font-family: Arial;
+}
+
+.toolbar option {
+  font-family: Arial;
+}
+
+.toolbar select {
+  display: block;
+  font-family: Arial;
+}
+
 a {
   display: inline;
   box-sizing: border-box;

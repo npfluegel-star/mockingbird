@@ -115,7 +115,7 @@ Source: DELETE /api/contacts/:id; GET /api/contacts/:id; PUT /api/contacts/:id; 
 - radii: 6px, 10px, 999px
 - shadows: rgba(20, 30, 50, 0.06) 0px 1px 2px 0px, rgba(20, 30, 50, 0.05) 0px 4px 12px 0px
 
-The full recovered selector->style stylesheet is in `stylesheet.json` (49 rules). Use it to reproduce pixel-faithful CSS.
+The full recovered selector->style stylesheet is in `stylesheet.json` (53 rules). Use it to reproduce pixel-faithful CSS.
 
 ## Known gaps (not observed — implement sensibly, do not block)
 - Server-side business rules only partially observed: only inputs the probes actually sent were tested.
