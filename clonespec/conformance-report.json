@@ -1,0 +1,1421 @@
+{
+  "target": "auto-explored",
+  "cloneBase": "http://localhost:5173",
+  "checkedAt": "2026-06-29T20:39:47.721Z",
+  "summary": {
+    "total": 12,
+    "passed": 0,
+    "failed": 12
+  },
+  "coverage": {
+    "spec": {
+      "endpointsObserved": [
+        "DELETE /api/contacts/:id",
+        "GET /api/contacts/:id",
+        "PUT /api/contacts/:id",
+        "GET /api/contacts",
+        "POST /api/contacts"
+      ],
+      "collections": [
+        "/api/contacts"
+      ],
+      "crudGaps": [],
+      "screensProbed": {
+        "count": 12,
+        "routes": [
+          "/",
+          "/?status=Lead",
+          "/new",
+          "/new",
+          "/new",
+          "/contact/1",
+          "/contact/1/edit",
+          "/contact/1/edit",
+          "/contact/1/edit",
+          "/contact/5",
+          "/",
+          "/contact/1"
+        ]
+      }
+    },
+    "probes": {
+      "total": 12,
+      "ranAndGraded": 12,
+      "failedToRun": []
+    }
+  },
+  "probes": [
+    {
+      "id": "screen-root",
+      "name": "Root screen",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 779,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": false,
+          "score": 0.97,
+          "mismatchRatio": 0.03,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.212,
+          "threshold": 0.5,
+          "regionsChecked": 23,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                820,
+                106,
+                138,
+                41
+              ],
+              "ratio": 0.788
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                829,
+                283,
+                64,
+                24
+              ],
+              "ratio": 0.745
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                829,
+                382,
+                64,
+                24
+              ],
+              "ratio": 0.745
+            },
+            {
+              "selector": ".badge.badge-Archived",
+              "rect": [
+                829,
+                432,
+                80,
+                24
+              ],
+              "ratio": 0.719
+            },
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                829,
+                333,
+                55,
+                24
+              ],
+              "ratio": 0.718
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-root--select-lead",
+      "name": "Root screen — #filter-status = Lead",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 559,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.982,
+          "mismatchRatio": 0.018,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.212,
+          "threshold": 0.5,
+          "regionsChecked": 11,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                820,
+                106,
+                138,
+                41
+              ],
+              "ratio": 0.788
+            },
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                827,
+                283,
+                55,
+                24
+              ],
+              "ratio": 0.744
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.155
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                333,
+                270,
+                261,
+                49
+              ],
+              "ratio": 0.134
+            },
+            {
+              "selector": ".cell-name",
+              "rect": [
+                143,
+                270,
+                190,
+                49
+              ],
+              "ratio": 0.091
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new",
+      "name": "Screen /new",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 516,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.986,
+          "mismatchRatio": 0.014,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.155,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                138,
+                41
+              ],
+              "ratio": 0.845
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.157
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                875,
+                106,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                317,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.047
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.037
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new--select-active",
+      "name": "Screen /new — #f-status = Active",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 516,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.986,
+          "mismatchRatio": 0.014,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.155,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                138,
+                41
+              ],
+              "ratio": 0.845
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.157
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                875,
+                106,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                317,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.047
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.037
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new--validation",
+      "name": "Screen /new — validation errors",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 516,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.984,
+          "mismatchRatio": 0.016,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.155,
+          "threshold": 0.5,
+          "regionsChecked": 16,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                711,
+                138,
+                41
+              ],
+              "ratio": 0.845
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                711,
+                766,
+                41
+              ],
+              "ratio": 0.157
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                875,
+                106,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                317,
+                711,
+                83,
+                41
+              ],
+              "ratio": 0.047
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.037
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id",
+      "name": "Screen /contact/:id",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 411,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.984,
+          "mismatchRatio": 0.016,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.131,
+          "threshold": 0.5,
+          "regionsChecked": 12,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                413,
+                62,
+                41
+              ],
+              "ratio": 0.869
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                323,
+                213,
+                64,
+                24
+              ],
+              "ratio": 0.724
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".btn.btn-danger",
+              "rect": [
+                241,
+                413,
+                79,
+                41
+              ],
+              "ratio": 0.058
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                323,
+                352,
+                610,
+                23
+              ],
+              "ratio": 0.049
+            },
+            {
+              "selector": ".detail-actions",
+              "rect": [
+                143,
+                413,
+                814,
+                65
+              ],
+              "ratio": 0.046
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit",
+      "name": "Screen /contact/:id/edit",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 516,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.983,
+          "mismatchRatio": 0.017,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.158,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                134,
+                41
+              ],
+              "ratio": 0.842
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.153
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                875,
+                106,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                313,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.038
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--select-lead",
+      "name": "Screen /contact/:id/edit — #f-status = Lead",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 516,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.983,
+          "mismatchRatio": 0.017,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.158,
+          "threshold": 0.5,
+          "regionsChecked": 14,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                664,
+                134,
+                41
+              ],
+              "ratio": 0.842
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                664,
+                766,
+                41
+              ],
+              "ratio": 0.153
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                875,
+                106,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                313,
+                664,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.038
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--validation",
+      "name": "Screen /contact/:id/edit — validation errors",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 516,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.984,
+          "mismatchRatio": 0.016,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.158,
+          "threshold": 0.5,
+          "regionsChecked": 16,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                711,
+                134,
+                41
+              ],
+              "ratio": 0.842
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".form-actions",
+              "rect": [
+                167,
+                711,
+                766,
+                41
+              ],
+              "ratio": 0.153
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                875,
+                106,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".btn.btn-secondary",
+              "rect": [
+                313,
+                711,
+                83,
+                41
+              ],
+              "ratio": 0.048
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.038
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-new--create",
+      "name": "Screen /new — create (POST)",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 411,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.984,
+          "mismatchRatio": 0.016,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.131,
+          "threshold": 0.5,
+          "regionsChecked": 12,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                413,
+                62,
+                41
+              ],
+              "ratio": 0.869
+            },
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                323,
+                213,
+                55,
+                24
+              ],
+              "ratio": 0.72
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".btn.btn-danger",
+              "rect": [
+                241,
+                413,
+                79,
+                41
+              ],
+              "ratio": 0.058
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.054
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                323,
+                352,
+                610,
+                23
+              ],
+              "ratio": 0.054
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id--delete",
+      "name": "Screen /contact/:id — delete (DELETE)",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 779,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": false,
+          "score": 0.973,
+          "mismatchRatio": 0.027,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.212,
+          "threshold": 0.5,
+          "regionsChecked": 19,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                820,
+                106,
+                138,
+                41
+              ],
+              "ratio": 0.788
+            },
+            {
+              "selector": ".badge.badge-Archived",
+              "rect": [
+                815,
+                382,
+                80,
+                24
+              ],
+              "ratio": 0.753
+            },
+            {
+              "selector": ".badge.badge-Lead",
+              "rect": [
+                815,
+                283,
+                55,
+                24
+              ],
+              "ratio": 0.721
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                815,
+                333,
+                64,
+                24
+              ],
+              "ratio": 0.708
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                378,
+                369,
+                238,
+                49
+              ],
+              "ratio": 0.161
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "screen-contact-id-edit--update",
+      "name": "Screen /contact/:id/edit — update (PUT)",
+      "pass": false,
+      "layers": [
+        {
+          "layer": "structural",
+          "pass": true,
+          "score": 1,
+          "threshold": 0.9,
+          "missing": [],
+          "extra": []
+        },
+        {
+          "layer": "style-token",
+          "pass": true,
+          "score": 1,
+          "comparedProps": 411,
+          "mismatches": [],
+          "missingSelectors": []
+        },
+        {
+          "layer": "visual",
+          "pass": true,
+          "score": 0.983,
+          "mismatchRatio": 0.017,
+          "tolerance": 0.02,
+          "sizeMismatch": null
+        },
+        {
+          "layer": "region-visual",
+          "pass": false,
+          "score": 0.131,
+          "threshold": 0.5,
+          "regionsChecked": 12,
+          "worstRegions": [
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                167,
+                413,
+                62,
+                41
+              ],
+              "ratio": 0.869
+            },
+            {
+              "selector": ".badge.badge-Active",
+              "rect": [
+                323,
+                213,
+                64,
+                24
+              ],
+              "ratio": 0.724
+            },
+            {
+              "selector": ".btn.btn-primary",
+              "rect": [
+                930,
+                16,
+                138,
+                41
+              ],
+              "ratio": 0.182
+            },
+            {
+              "selector": ".page-head",
+              "rect": [
+                142,
+                106,
+                816,
+                42
+              ],
+              "ratio": 0.063
+            },
+            {
+              "selector": ".btn.btn-danger",
+              "rect": [
+                241,
+                413,
+                79,
+                41
+              ],
+              "ratio": 0.058
+            },
+            {
+              "selector": ".cell-muted",
+              "rect": [
+                323,
+                352,
+                610,
+                23
+              ],
+              "ratio": 0.055
+            }
+          ]
+        },
+        {
+          "layer": "behavioral",
+          "pass": true,
+          "score": 1,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "fixTasks": [
+    {
+      "probe": "screen-root",
+      "screen": "Root screen",
+      "route": "/",
+      "instructions": [
+        "Visual off (3% pixels differ, tol 2%).",
+        "Layout broken in region(s): .btn.btn-primary @[820,106,138,41] 79% off; .badge.badge-Active @[829,283,64,24] 75% off; .badge.badge-Active @[829,382,64,24] 75% off; .badge.badge-Archived @[829,432,80,24] 72% off; .badge.badge-Lead @[829,333,55,24] 72% off."
+      ]
+    },
+    {
+      "probe": "screen-root--select-lead",
+      "screen": "Root screen — #filter-status = Lead",
+      "route": "/",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[820,106,138,41] 79% off; .badge.badge-Lead @[827,283,55,24] 74% off."
+      ]
+    },
+    {
+      "probe": "screen-new",
+      "screen": "Screen /new",
+      "route": "/#/new",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,664,138,41] 85% off."
+      ]
+    },
+    {
+      "probe": "screen-new--select-active",
+      "screen": "Screen /new — #f-status = Active",
+      "route": "/#/new",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,664,138,41] 85% off."
+      ]
+    },
+    {
+      "probe": "screen-new--validation",
+      "screen": "Screen /new — validation errors",
+      "route": "/#/new",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,711,138,41] 85% off."
+      ]
+    },
+    {
+      "probe": "screen-contact-id",
+      "screen": "Screen /contact/:id",
+      "route": "/#/contact/1",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,413,62,41] 87% off; .badge.badge-Active @[323,213,64,24] 72% off."
+      ]
+    },
+    {
+      "probe": "screen-contact-id-edit",
+      "screen": "Screen /contact/:id/edit",
+      "route": "/#/contact/1/edit",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,664,134,41] 84% off."
+      ]
+    },
+    {
+      "probe": "screen-contact-id-edit--select-lead",
+      "screen": "Screen /contact/:id/edit — #f-status = Lead",
+      "route": "/#/contact/1/edit",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,664,134,41] 84% off."
+      ]
+    },
+    {
+      "probe": "screen-contact-id-edit--validation",
+      "screen": "Screen /contact/:id/edit — validation errors",
+      "route": "/#/contact/1/edit",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,711,134,41] 84% off."
+      ]
+    },
+    {
+      "probe": "screen-new--create",
+      "screen": "Screen /new — create (POST)",
+      "route": "/#/new",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,413,62,41] 87% off; .badge.badge-Lead @[323,213,55,24] 72% off."
+      ]
+    },
+    {
+      "probe": "screen-contact-id--delete",
+      "screen": "Screen /contact/:id — delete (DELETE)",
+      "route": "/#/contact/1",
+      "instructions": [
+        "Visual off (3% pixels differ, tol 2%).",
+        "Layout broken in region(s): .btn.btn-primary @[820,106,138,41] 79% off; .badge.badge-Archived @[815,382,80,24] 75% off; .badge.badge-Lead @[815,283,55,24] 72% off; .badge.badge-Active @[815,333,64,24] 71% off."
+      ]
+    },
+    {
+      "probe": "screen-contact-id-edit--update",
+      "screen": "Screen /contact/:id/edit — update (PUT)",
+      "route": "/#/contact/1/edit",
+      "instructions": [
+        "Layout broken in region(s): .btn.btn-primary @[167,413,62,41] 87% off; .badge.badge-Active @[323,213,64,24] 72% off."
+      ]
+    }
+  ]
+}

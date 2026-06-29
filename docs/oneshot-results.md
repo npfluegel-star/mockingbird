@@ -108,3 +108,48 @@ single-representative recovery can't express, and (b) the exact interaction sele
 validation-render flow, which the brief should pin per-screen. These are the last-mile
 to-dos; everything else one-shots.
 
+## Fixture — run 4 (both last-mile gaps closed + grader tightened)
+
+The two characterized residues from run 3 were both closed, and the style-token grader was
+made position-aware so the new fidelity is actually *measured*, not just emitted.
+
+**(a) Positional CSS recovery.** `recoverStylesheet` now recovers self-positional
+(`:first-child`/`:last-child`) AND **grandparent-positional** rules (`tbody tr:last-child td`)
+by threading parent first/last context through the walk and emitting a real compound CSS
+selector for any positional variant that differs from the base rule. Capture now records
+border **width + style** on every side (not just colors) — a `border-bottom: none` removal
+changes width/style while the computed color is unchanged, so it was previously invisible.
+`oneshot.js` `EMIT_PROPS` emits those border props, and `styleTokenDiff` buckets value-sets
+by sibling/ancestor position so positional props grade on **multi-row** screens (not only on
+degenerate single-row ones, where they leaked through before).
+
+**(b) Seed-state + 422 flow pinned.** Capture now preserves `data-error`/`aria-invalid`/
+`novalidate`; the skeletons show `<div class="error" data-error="name">`. `emit-spec.js`
+emits a deterministic **seed-state** block (per-collection total, `nextId`, enum-field
+distribution, per-filter counts — content-free: only *repeating* enum fields, never unique
+ids/names/free text) and a **validation** block (the 422 endpoints, error fields, the exact
+error element, and the server-side render flow). `oneshot.js` surfaces both as explicit pins.
+
+**Result — a fresh agent, ONESHOT.md only, single pass:**
+
+| Layer | run 1 | run 2 | run 3 | **run 4** |
+|---|---|---|---|---|
+| behavioral | 1.0 | 1.0 | 0.96–1.0¹ | **1.0 on all 12** |
+| style-token | 0.97–1.0 | 0.97–1.0 | 0.98–1.0 | **1.0 on all 12** |
+| structural | 0.87–1.0 | 0.75–1.0 | 0.96–1.0 | **1.0 on all 12** |
+| probes that RAN (no capture-fail) | 10/12 | 10/12 | 10/12 | **12/12** |
+| clean on structural+style-token+behavioral | 0/12 | 0/12 | 0/12 | **12/12** |
+| clean pass (all 5, incl. visual/region) | 0/12 | 0/12 | 0/12 | 0/12² |
+
+¹ two validation probes *capture-failed* (never finished) in earlier runs, so behavioral was
+never even computed for them. ² visual/region diverge **by design** — the one-shot builder
+regenerates content as placeholder, so button/badge glyphs differ; these are not a one-shot
+target (the regular `SPEC.md` + reference-image pipeline is what closes pixel parity).
+
+**Verdict — the one-shot track is now clean on every gradeable layer.** The exact thing that
+was "unacceptable" (style-token and behavioral landing short per-probe) is resolved: both are
+a flat 1.0 across all 12 probes, the two validation probes now *run*, and the position-aware
+grader proves the positional CSS is real (the multi-row root screen compares 779 style props
+with 0 mismatches). Unit coverage (`node --test`) locks the recovery, the grader, and the
+seed/validation inference against regression.
+
