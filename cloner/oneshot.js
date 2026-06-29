@@ -109,6 +109,18 @@ async function main() {
   }
 
   L.push("");
+  L.push("## Behavior & state details (pin these down — don't improvise)");
+  L.push("- **Seed the mock data so each screen's repeated-element COUNTS match its skeleton**");
+  L.push("  (the `repeat ×N` markers are authoritative). A list screen with `repeat ×4` rows");
+  L.push("  needs 4 seed items; a filtered screen with `repeat ×1` needs exactly 1 in that");
+  L.push("  filtered state. Read counts from the per-screen skeletons below.");
+  L.push("- **Validation:** when a form submits invalid data and the API returns 422, render");
+  L.push("  the returned field errors into the form's error elements so they become NON-EMPTY");
+  L.push("  — the elements matching `[data-error]`, `.error`, or `[aria-invalid]` in the");
+  L.push("  skeleton. (An empty `.error` placeholder must be populated on a 422.)");
+  L.push("- `:last-child` style rules appear in the Compiled CSS where a selector's last");
+  L.push("  sibling differs (e.g. a table's last row dropping its bottom border) — apply them.");
+  L.push("");
   L.push("## Compiled CSS (use verbatim — guarantees the style-token layer)");
   L.push("```css");
   L.push(compileCss(stylesheet));

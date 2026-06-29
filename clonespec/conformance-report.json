@@ -1,7 +1,7 @@
 {
   "target": "auto-explored",
   "cloneBase": "http://localhost:5173",
-  "checkedAt": "2026-06-26T22:38:59.077Z",
+  "checkedAt": "2026-06-29T17:20:11.971Z",
   "summary": {
     "total": 12,
     "passed": 12,
@@ -1053,17 +1053,7 @@
                 610,
                 23
               ],
-              "ratio": 0.032
-            },
-            {
-              "selector": ".detail-grid",
-              "rect": [
-                143,
-                188,
-                814,
-                211
-              ],
-              "ratio": 0.003
+              "ratio": 0.026
             },
             {
               "selector": ".detail-actions",
@@ -1076,16 +1066,6 @@
               "ratio": 0.003
             },
             {
-              "selector": ".container",
-              "rect": [
-                110,
-                74,
-                880,
-                437
-              ],
-              "ratio": 0.002
-            },
-            {
               "selector": ".card",
               "rect": [
                 142,
@@ -1094,6 +1074,26 @@
                 307
               ],
               "ratio": 0.002
+            },
+            {
+              "selector": ".detail-grid",
+              "rect": [
+                143,
+                188,
+                814,
+                211
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
+              ],
+              "ratio": 0.001
             }
           ]
         },
@@ -1235,8 +1235,8 @@
         {
           "layer": "visual",
           "pass": true,
-          "score": 0.999,
-          "mismatchRatio": 0.001,
+          "score": 1,
+          "mismatchRatio": 0,
           "tolerance": 0.02,
           "sizeMismatch": null
         },
@@ -1265,17 +1265,7 @@
                 610,
                 23
               ],
-              "ratio": 0.033
-            },
-            {
-              "selector": ".detail-grid",
-              "rect": [
-                143,
-                188,
-                814,
-                211
-              ],
-              "ratio": 0.003
+              "ratio": 0.023
             },
             {
               "selector": ".detail-actions",
@@ -1288,16 +1278,6 @@
               "ratio": 0.003
             },
             {
-              "selector": ".container",
-              "rect": [
-                110,
-                74,
-                880,
-                437
-              ],
-              "ratio": 0.002
-            },
-            {
               "selector": ".card",
               "rect": [
                 142,
@@ -1306,6 +1286,26 @@
                 307
               ],
               "ratio": 0.002
+            },
+            {
+              "selector": ".detail-grid",
+              "rect": [
+                143,
+                188,
+                814,
+                211
+              ],
+              "ratio": 0.002
+            },
+            {
+              "selector": ".container",
+              "rect": [
+                110,
+                74,
+                880,
+                437
+              ],
+              "ratio": 0.001
             }
           ]
         },

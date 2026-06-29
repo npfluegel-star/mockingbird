@@ -344,6 +344,22 @@
     }
   },
   {
+    "selector": ".cell-muted:last-child",
+    "tag": "td",
+    "count": 0,
+    "styles": {
+      "display": "block",
+      "width": "610px",
+      "height": "22.5px",
+      "paddingTop": "0px",
+      "paddingRight": "0px",
+      "paddingBottom": "0px",
+      "paddingLeft": "0px",
+      "borderBottomColor": "rgb(91, 102, 117)"
+    },
+    "pseudo": "last-child"
+  },
+  {
     "selector": ".cell-name",
     "tag": "td",
     "count": 8,
@@ -1419,6 +1435,15 @@
     }
   },
   {
+    "selector": "th:last-child",
+    "tag": "th",
+    "count": 0,
+    "styles": {
+      "width": "143.719px"
+    },
+    "pseudo": "last-child"
+  },
+  {
     "selector": "thead",
     "tag": "thead",
     "count": 3,
@@ -1503,5 +1528,14 @@
       "textTransform": "none",
       "textDecorationLine": "none"
     }
+  },
+  {
+    "selector": "tr:last-child",
+    "tag": "tr",
+    "count": 0,
+    "styles": {
+      "height": "44px"
+    },
+    "pseudo": "last-child"
   }
 ]

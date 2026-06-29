@@ -18,37 +18,61 @@ function walk(node, fn) {
 }
 
 // Group elements across all screens by selector; keep the most common resolved style
-// block per selector (they should be identical for a given class signature).
+// block per selector. ALSO detect :last-child variants (e.g. a table's last-row border
+// removal) — a single-representative stylesheet otherwise can't express them, which is the
+// gap that blocked a clean one-shot on single-row screens.
 export function recoverStylesheet(trees) {
-  const bySelector = new Map();
-  for (const tree of trees) {
-    walk(tree, (node) => {
+  const bySelector = new Map(); // sel -> { tag, variants: sig->count }
+  const byLastChild = new Map(); // sel -> sig->count, only for last-element-children
+
+  (function collect() {
+    function visit(node, isLast) {
       const sel = selectorFor(node);
       const sig = JSON.stringify(node.styles);
       let rec = bySelector.get(sel);
       if (!rec) {
-        rec = { selector: sel, tag: node.tag, variants: new Map() };
+        rec = { tag: node.tag, variants: new Map() };
         bySelector.set(sel, rec);
       }
       rec.variants.set(sig, (rec.variants.get(sig) || 0) + 1);
-    });
-  }
-  const out = [];
-  for (const rec of bySelector.values()) {
-    // pick the most frequently observed resolved style for this selector
+      if (isLast) {
+        const lv = byLastChild.get(sel) || new Map();
+        lv.set(sig, (lv.get(sig) || 0) + 1);
+        byLastChild.set(sel, lv);
+      }
+      const kids = node.children || [];
+      kids.forEach((c, i) => visit(c, i === kids.length - 1));
+    }
+    for (const tree of trees) visit(tree, false);
+  })();
+
+  const mostFrequent = (variants) => {
     let best = null;
-    let bestCount = -1;
+    let bc = -1;
     let total = 0;
-    for (const [sig, count] of rec.variants) {
+    for (const [sig, count] of variants) {
       total += count;
-      if (count > bestCount) {
-        bestCount = count;
+      if (count > bc) {
+        bc = count;
         best = sig;
       }
     }
-    out.push({ selector: rec.selector, tag: rec.tag, count: total, styles: JSON.parse(best) });
+    return { styles: JSON.parse(best), total };
+  };
+
+  const out = [];
+  for (const [sel, rec] of bySelector) {
+    const gen = mostFrequent(rec.variants);
+    out.push({ selector: sel, tag: rec.tag, count: gen.total, styles: gen.styles });
+    // :last-child variant — emit only the props that differ from the general rule
+    const lv = byLastChild.get(sel);
+    if (lv) {
+      const last = mostFrequent(lv).styles;
+      const diffs = {};
+      for (const p of Object.keys(last)) if (last[p] !== gen.styles[p]) diffs[p] = last[p];
+      if (Object.keys(diffs).length) out.push({ selector: sel + ":last-child", tag: rec.tag, count: 0, styles: diffs, pseudo: "last-child" });
+    }
   }
-  // stable order: structural tags first, then classes alphabetically
   return out.sort((a, b) => a.selector.localeCompare(b.selector));
 }
 
