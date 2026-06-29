@@ -30,9 +30,29 @@ const EMIT_PROPS = [
 ];
 const kebab = (p) => p.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 
+// Keep the brief one-shot-able on very large sites: budget the emitted rules by IMPORTANCE.
+// Base rules are ranked by element count (how much of the page they paint); a derived
+// (positional/contextual) rule inherits its base selector's count, slightly deprioritized,
+// and is only kept if its base rule is kept. Focused app sites stay well under the cap and
+// are unaffected; a 2000+-rule docs site is trimmed to its load-bearing design system.
+const MAX_CSS_RULES = 900;
+
+function budgetRules(stylesheet) {
+  const baseCount = new Map();
+  for (const r of stylesheet) if (!r.base) baseCount.set(r.selector, r.count || 0);
+  const score = (r) => (r.base ? (baseCount.get(r.base) || 0) - 0.5 : r.count || 0);
+  if (stylesheet.length <= MAX_CSS_RULES) return { rules: stylesheet, dropped: 0 };
+  const ranked = [...stylesheet].sort((a, b) => score(b) - score(a));
+  const keptBase = new Set();
+  for (const r of ranked.slice(0, MAX_CSS_RULES)) if (!r.base) keptBase.add(r.selector);
+  const kept = ranked.slice(0, MAX_CSS_RULES).filter((r) => !r.base || keptBase.has(r.base));
+  return { rules: kept, dropped: stylesheet.length - kept.length };
+}
+
 function compileCss(stylesheet) {
+  const { rules, dropped } = budgetRules(stylesheet);
   const out = [];
-  for (const rule of stylesheet) {
+  for (const rule of rules) {
     const decls = [];
     for (const p of EMIT_PROPS) {
       const v = rule.styles[p];
@@ -41,6 +61,7 @@ function compileCss(stylesheet) {
     }
     if (decls.length) out.push(`${rule.selector} {\n${decls.join("\n")}\n}`);
   }
+  if (dropped) out.push(`/* ${dropped} low-frequency rules omitted to keep this brief one-shot-able */`);
   return out.join("\n\n");
 }
 

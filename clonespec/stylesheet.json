@@ -6,7 +6,8 @@
     "styles": {
       "width": "61.9062px"
     },
-    "context": ".card"
+    "context": ".card",
+    "base": "a.btn.btn-primary"
   },
   {
     "selector": ".toolbar input",
@@ -18,7 +19,8 @@
       "height": "37px",
       "fontFamily": "Arial"
     },
-    "context": ".toolbar"
+    "context": ".toolbar",
+    "base": "input"
   },
   {
     "selector": ".toolbar option",
@@ -27,7 +29,8 @@
     "styles": {
       "fontFamily": "Arial"
     },
-    "context": ".toolbar"
+    "context": ".toolbar",
+    "base": "option"
   },
   {
     "selector": ".toolbar select",
@@ -39,7 +42,8 @@
       "height": "37px",
       "fontFamily": "Arial"
     },
-    "context": ".toolbar"
+    "context": ".toolbar",
+    "base": "select"
   },
   {
     "selector": "a",
@@ -146,7 +150,8 @@
     "styles": {
       "width": "61.9062px"
     },
-    "pseudo": "self-first"
+    "pseudo": "self-first",
+    "base": "a.btn.btn-primary"
   },
   {
     "selector": "a.btn.btn-secondary",
@@ -547,7 +552,8 @@
     "styles": {
       "width": "61.9062px"
     },
-    "pseudo": "parent-last:div.detail-actions"
+    "pseudo": "parent-last:div.detail-actions",
+    "base": "a.btn.btn-primary"
   },
   {
     "selector": "div.error",
@@ -899,7 +905,8 @@
     "styles": {
       "height": "24.5px"
     },
-    "pseudo": "self-first"
+    "pseudo": "self-first",
+    "base": "dt"
   },
   {
     "selector": "form.card",
@@ -1156,7 +1163,8 @@
       "height": "37px",
       "fontFamily": "Arial"
     },
-    "pseudo": "self-first"
+    "pseudo": "self-first",
+    "base": "input"
   },
   {
     "selector": "label",
@@ -1900,7 +1908,8 @@
     "styles": {
       "height": "44px"
     },
-    "pseudo": "parent-first:thead"
+    "pseudo": "parent-first:thead",
+    "base": "tr"
   },
   {
     "selector": "tr",
@@ -1961,7 +1970,8 @@
       "borderBottomStyle": "none",
       "borderBottomColor": "rgb(27, 34, 48)"
     },
-    "pseudo": "parent-last:tr"
+    "pseudo": "parent-last:tr",
+    "base": "td"
   },
   {
     "selector": "tr:last-child td.cell-muted",
@@ -1973,7 +1983,8 @@
       "borderBottomStyle": "none",
       "borderBottomColor": "rgb(91, 102, 117)"
     },
-    "pseudo": "parent-last:tr"
+    "pseudo": "parent-last:tr",
+    "base": "td.cell-muted"
   },
   {
     "selector": "tr:last-child td.cell-name",
@@ -1985,6 +1996,7 @@
       "borderBottomStyle": "none",
       "borderBottomColor": "rgb(27, 34, 48)"
     },
-    "pseudo": "parent-last:tr"
+    "pseudo": "parent-last:tr",
+    "base": "td.cell-name"
   }
 ]

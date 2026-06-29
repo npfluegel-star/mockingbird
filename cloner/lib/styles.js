@@ -159,7 +159,7 @@ export function recoverStylesheet(trees) {
       if (bv !== base[p] && bc / total >= POSITION_DOMINANCE) diffs[p] = bv;
     }
     if (!Object.keys(diffs).length) continue;
-    out.push({ selector: positionalCssSelector(sel, kind), tag: rec.tag, count: 0, styles: diffs, pseudo: kind });
+    out.push({ selector: positionalCssSelector(sel, kind), tag: rec.tag, count: 0, styles: diffs, pseudo: kind, base: sel });
   }
   // ancestor-class contextual variants — for each selector whose instances disagree, find
   // an ancestor class that cleanly separates a variant from the base (present over ALL the
@@ -204,7 +204,7 @@ export function recoverStylesheet(trees) {
       const diffs = {};
       for (const p of Object.keys(variant)) if (variant[p] !== base[p]) diffs[p] = variant[p];
       if (!Object.keys(diffs).length) continue;
-      out.push({ selector: `${ctx} ${sel}`, tag: bySelector.get(sel).tag, count: 0, styles: diffs, context: ctx });
+      out.push({ selector: `${ctx} ${sel}`, tag: bySelector.get(sel).tag, count: 0, styles: diffs, context: ctx, base: sel });
     }
   }
   return out.sort((a, b) => a.selector.localeCompare(b.selector));
