@@ -1,12 +1,12 @@
 [
   {
-    "selector": ".detail-actions a.btn.btn-primary",
+    "selector": ".card a.btn.btn-primary",
     "tag": "a",
     "count": 0,
     "styles": {
       "width": "61.9062px"
     },
-    "context": ".detail-actions"
+    "context": ".card"
   },
   {
     "selector": ".toolbar input",

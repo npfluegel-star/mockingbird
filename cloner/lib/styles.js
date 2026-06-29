@@ -140,10 +140,13 @@ export function recoverStylesheet(trees) {
         if (!candidates.size) break;
       }
       if (!candidates || !candidates.size) continue;
-      // keep only ancestors that NEVER appear over a base-styled instance (clean separation)
-      const baseAncestors = new Set();
-      for (const b of baseInsts) for (const a of b.ancestors) baseAncestors.add(a);
-      const clean = [...candidates].filter((a) => !baseAncestors.has(a));
+      // keep only ancestors EXCLUSIVE to this variant — absent over every instance with a
+      // DIFFERENT style (base OR another variant). "Absent over base" alone is too weak: a
+      // navbar that holds a green link on one screen and a dark (non-base) link on another
+      // would wrongly be deemed a clean predictor of green, leaking green onto the dark links.
+      const otherAncestors = new Set();
+      for (const inst of insts) if (inst.sig !== sig) for (const a of inst.ancestors) otherAncestors.add(a);
+      const clean = [...candidates].filter((a) => !otherAncestors.has(a));
       if (!clean.length) continue;
       // pick the SHORTEST clean discriminator — the most ROBUST one a builder can reproduce
       // (a semantic single-class container like `.banner`, not a brittle deep grid chain like

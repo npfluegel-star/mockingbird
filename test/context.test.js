@@ -58,3 +58,18 @@ test("picks the DISCRIMINATING ancestor, not the nearest shared one", () => {
   // must NOT emit `.container p` (would wrongly whiten the gray body content)
   assert.ok(!sels.includes(".container p"), "must not scope the variant to the shared .container");
 });
+
+test("rejects an ancestor that is not EXCLUSIVE to the variant (varies per context)", () => {
+  // `.navbar` contains a GREEN link AND a DARK link (both non-base) — so `.navbar` does NOT
+  // cleanly predict green; no contextual rule should scope green to `.navbar`.
+  const green = { color: "rgb(92, 184, 92)" };
+  const dark = { color: "rgba(0, 0, 0, 0.55)" };
+  const base = { color: "rgba(0, 0, 0, 0.3)" }; // majority elsewhere → base
+  const tree = n("div", ["page"], {}, [
+    n("nav", ["navbar"], {}, [n("a", ["link"], green), n("a", ["link"], dark)]),
+    n("div", ["body"], {}, [n("a", ["link"], base), n("a", ["link"], base), n("a", ["link"], base)]),
+  ]);
+  const sheet = recoverStylesheet([tree]);
+  const sels = sheet.map((r) => r.selector);
+  assert.ok(!sels.includes(".navbar a.link"), `.navbar covers both green and dark → not exclusive, got ${sels.filter((s) => s.includes("a.link")).join(", ")}`);
+});

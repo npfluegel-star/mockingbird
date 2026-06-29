@@ -187,19 +187,31 @@ beacons from sinking it. Structural passes (>0.9) on every screen of every site.
 which run-3 left "unacceptable," reached **exactly 1.0 on real-site screens** (RealWorld root +
 login) for the first time, and `screen-login` is a complete 5-layer clone of a live site.
 
-**Characterized residue (the next last-mile, in priority order):**
-1. **Discriminating-ancestor context.** `recoverStylesheet` keys contextual rules by the
-   *nearest* classed ancestor, but the distinguishing ancestor is often higher up. On Conduit
-   the white hero text's nearest classed ancestor is the SHARED `.container` (also wrapping the
-   gray body), so `.container <sel> {white}` over-whitens body content. Fix: pick the ancestor
-   class that best **partitions** a selector's variants (the discriminating one), not the
-   nearest. This is the single highest-value recovery improvement for real-site style-token.
-2. **Capture-time focus state.** A focused `:first-child input` was captured with its blue
-   Bootstrap focus ring, so recovery emitted a focus-blue border rule (register: 2 cells).
-   Capture should blur/normalize transient states (`:focus`/`:hover`) before snapshotting.
-3. **Positional ambiguity** (article page's lower `.article-meta` vs the banner one — both are
-   `:last-child`): differentiating them in pure verbatim CSS needs a structural hint the
-   skeleton doesn't carry. Minor (~2–4 cells, one screen).
+**Discriminating-ancestor context recovery (DONE).** `recoverStylesheet` no longer keys
+contextual rules by the *nearest* classed ancestor (often a SHARED wrapper like `.container`
+that wraps both the white hero and the gray body, so `.container <sel> {white}` over-whitened
+the body). It now picks the ancestor class that is **EXCLUSIVE to the variant** — present over
+every instance of that variant and absent over every instance with a *different* style (base OR
+other variants) — and prefers the shortest/fewest-class such ancestor (`.banner h1`, not a
+brittle `.col-md-10.col-xs-12.offset-md-1 …` chain). The exclusivity test matters: a `.navbar`
+that shows a green link on one screen and a dark link on another is NOT a clean predictor of
+green, so no green rule is scoped to it (this removed a spurious `.pull-xs-right a.nav-link
+{green}` rule that had leaked green onto the navbar's plain links on every non-home screen).
+On RealWorld this cut over-broad contextual rules 56→42 and scoped the hero rules to `.banner`.
+
+**Remaining residue (the next last-mile, in priority order):**
+1. **One-shot builder placement variance.** With the recovery + grader now correct, the
+   residual style-token misses on a complex SPA (RealWorld holds ~0.98 per fresh build) are a
+   single-pass *builder* getting ~98% of contextual element-placement right but choosing a few
+   containers differently each run. The conformance **loop** (feed the fix-tasks back) is what
+   converges this — the fixture one-shots clean because it has little contextual ambiguity.
+2. **Capture-time transient state.** A focused `:first-child input` (blue Bootstrap focus ring)
+   and possibly `:hover`/active link states leaked into the golden and thus the recovered CSS.
+   Capture should blur/normalize `:focus`/`:hover`/`:active` before snapshotting.
+3. **Per-screen-varying styles a single global stylesheet can't express.** The recovered sheet
+   is one aggregate across all screens, but the grader checks per-screen; a selector that
+   genuinely resolves differently per page (not explained by any stable ancestor/position)
+   can't be captured by one rule. Mostly handled now by context/position, but the true tail.
 4. **Ad-endpoint behavioral** (automationexercise): widen `isAppEndpoint` to known ad networks
    (`sodar`, `pagead`, `doubleclick`, `googlesyndication`) or grade behavioral only on
    first-party-origin calls, so ad-heavy sites aren't floored.
