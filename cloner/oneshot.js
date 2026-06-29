@@ -52,6 +52,12 @@ async function main() {
   const args = parseArgs(process.argv);
   const spec = JSON.parse(await fs.readFile(path.join(args.spec, "clonespec.json"), "utf8"));
   const stylesheet = JSON.parse(await fs.readFile(path.join(args.spec, "stylesheet.json"), "utf8"));
+  let suite = { probes: [] };
+  try {
+    suite = JSON.parse(await fs.readFile(path.join(args.spec, "conformance-suite.json"), "utf8"));
+  } catch {
+    /* suite optional */
+  }
 
   const L = [];
   L.push(`# ONE-SHOT build brief — clone of \`${spec.target}\``);
@@ -69,6 +75,11 @@ async function main() {
   L.push("- Apply the Compiled CSS to every selector VERBATIM — do not add, drop, or change");
   L.push("  any padding/margin/color. If a selector is in the CSS, your element must match it.");
   L.push("- Reproduce repeated-element COUNTS exactly (the `repeat ×N` markers).");
+  L.push("- Emit EXACTLY the skeleton's element set — no MORE, no fewer. Do NOT wrap list");
+  L.push("  rows/cells in extra `<a>` links, do NOT add `.error`/error elements to fields the");
+  L.push("  skeleton doesn't show one on, do NOT add wrapper `<div>`s. Your element multiset");
+  L.push("  must equal the skeleton's. Match each screen's state to its skeleton (a screen");
+  L.push("  whose skeleton shows N rows must render N rows for that scenario).");
   L.push("");
   L.push("## Runnability");
   L.push("- One file `server.js`, runnable as `PORT=<n> node server.js`, zero-dependency Node");
@@ -108,6 +119,23 @@ async function main() {
     for (const [code, shape] of Object.entries(ep.responses)) L.push(`- ${code}: \`${shape}\``);
   }
 
+  L.push("");
+  L.push("## Conformance probes (each screen is tested with EXACTLY these steps — build to them)");
+  L.push("Each probe navigates, performs the steps, and the grader snapshots the result. Make");
+  L.push("every selector below resolve and every waited-for element appear.");
+  for (const pr of suite.probes || []) {
+    const steps = (pr.steps || [])
+      .map((s) => {
+        if (s.action === "goto") return `goto \`${s.path}\``;
+        if (s.action === "fill") return `fill \`${s.selector}\` = ${JSON.stringify(s.value ?? "")}`;
+        if (s.action === "select") return `select \`${s.selector}\` = ${JSON.stringify(s.value)}`;
+        if (s.action === "click") return `click \`${s.selector}\``;
+        if (s.action === "waitForSelector") return `wait for \`${s.selector}\`${s.state ? ` (${s.state})` : ""}`;
+        return s.action;
+      })
+      .join(" → ");
+    L.push(`- **${pr.id}**${pr.mutates ? " *(mutates — runs on a fresh instance)*" : ""}: ${steps}`);
+  }
   L.push("");
   L.push("## Behavior & state details (pin these down — don't improvise)");
   L.push("- **Seed the mock data so each screen's repeated-element COUNTS match its skeleton**");
