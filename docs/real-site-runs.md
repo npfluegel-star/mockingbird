@@ -286,6 +286,42 @@ pure CSS/structure gaps: a Bootstrap album example, datatables.net, and Hacker N
 - **Bootstrap base font 14px vs 16px** — a body/`:root` font-size the clone didn't inherit; the
   brief should pin the root font-size / box defaults explicitly.
 
+## Run 10 — batch 4 (table-heavy sites) + the skeleton fixes (2026-06-29)
+
+Batch 4 targeted table/list-heavy sites to exercise repeated-structure fidelity: Hacker
+News, scrapethissite (250-country grid), webscraper.io e-commerce, iana.org reserved domains.
+
+**The headline result: Hacker News structural 0.11 → 1.0 on all 6 screens** after the
+skeleton fixes, and after a CSS-inline convergence pass HN grades **structural 1.0 /
+behavioral 1.0 / style-token 0.975–0.981** — a near-clean clone of a live site.
+
+**Three skeleton fixes (each unit-tested), all in `treeToSkeleton`:**
+1. **Periodic group repetition** — collapse a repeating GROUP of P elements (period 1..8), not
+   only consecutive identical singles. HN's `[story, subtext, spacer] × 30` table was being
+   reported as `×3/×4`, so the clone built ~4 rows (structural 0.11). Now emits
+   `repeat the next P elements as a group ×N`.
+2. **Deep structural signature** — match repeated blocks by their WHOLE subtree shape, not the
+   shallow top-tag. Without this the periodic collapse matched siblings that merely shared a tag
+   and DROPPED the subtree holding the 30-row table (HN skeleton had 2 `<tr>`, no content).
+3. **Content-modifier class normalization** — port the structural grader's BEM normalization
+   (`flag-icon-us → flag-icon-*`, `badge-Active → badge-*`) into the signature, so 250 countries
+   that differ only by a per-item identity class collapse to one group + a count. scrapethis
+   brief 463 → 297KB; the countries now convey a single `×83` group.
+
+Plus, **HN's style drop was a builder mistake, not a recovery gap** — the one-shot agent
+decided HN's CSS was browser defaults and skipped inlining it; a one-line convergence message
+(embed the CSS verbatim) lifted style-token 0.766 → 0.98.
+
+**New characterized gaps (next):**
+- **Skeleton budgeting for heterogeneous big tables.** iana's reserved-domain rows genuinely
+  vary in structure (some have notes/links), so exact-deep-sig won't collapse them and the
+  skeleton stays ~580KB. Needs either a *lenient* near-match collapse (group rows with the same
+  tag-skeleton ignoring optional leaf children) or a hard skeleton size budget with a
+  "+N more similar rows" note — the structural counterpart of the CSS budgeting.
+- **One-shot builders sometimes skip inlining the CSS** on plain server-rendered sites — the
+  brief should state, in the runnability rules, that the Compiled CSS MUST be embedded verbatim
+  even when it looks default-ish.
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated

@@ -113,6 +113,9 @@ async function main() {
   L.push("  stdlib `http` (add `package.json` `{\"private\":true}` if CommonJS).");
   L.push("- Serve the SPA routes (static HTML from the skeletons below) AND a mock API that");
   L.push("  answers the calls each screen makes, in the recovered response SHAPES.");
+  L.push("- EMBED the entire Compiled CSS block below VERBATIM in a single `<style>` in the");
+  L.push("  `<head>` of every page. Do NOT assume any of it is a browser default and skip it —");
+  L.push("  the grader compares resolved computed styles, so the stylesheet must be present.");
   L.push("");
   L.push("## How you are graded (5 layers — optimize for these)");
   L.push("1. **structural** — your DOM's tag + class-name shape and repeated-element counts");

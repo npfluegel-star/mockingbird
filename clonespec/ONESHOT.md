@@ -24,6 +24,9 @@ CRITICAL fidelity rules (these are what the structural/style layers check):
   stdlib `http` (add `package.json` `{"private":true}` if CommonJS).
 - Serve the SPA routes (static HTML from the skeletons below) AND a mock API that
   answers the calls each screen makes, in the recovered response SHAPES.
+- EMBED the entire Compiled CSS block below VERBATIM in a single `<style>` in the
+  `<head>` of every page. Do NOT assume any of it is a browser default and skip it —
+  the grader compares resolved computed styles, so the stylesheet must be present.
 
 ## How you are graded (5 layers — optimize for these)
 1. **structural** — your DOM's tag + class-name shape and repeated-element counts
