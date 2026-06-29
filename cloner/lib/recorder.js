@@ -165,6 +165,26 @@ export async function scrollToLoad(page, { maxScrolls = 12, settleMs = 400 } = {
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
 }
 
+// Normalize transient UI state right before snapshotting. The probe steps leave the page in
+// an INTERACTED state — the last filled/clicked control is focused (a `:focus` ring) and the
+// pointer rests on it (`:hover`). Those transient computed styles otherwise leak into the
+// recovered stylesheet and then mis-apply on screens where the element is at rest (e.g. a
+// blue focus border on every first input, a hover background on a row). Blur the active
+// element and park the pointer in the top-left corner so the snapshot is the RESTING state.
+// Applied to both the golden capture and the clone grade (shared runProbe) so they stay
+// apples-to-apples.
+export async function normalizeTransientState(page) {
+  await page
+    .evaluate(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body && typeof a.blur === "function") a.blur();
+    })
+    .catch(() => {});
+  // park the pointer off any just-interacted control; the corner is almost always inert chrome
+  await page.mouse.move(0, 0).catch(() => {});
+  await page.waitForTimeout(80).catch(() => {}); // let a focus/hover transition finish
+}
+
 // Runs one probe end to end and writes artifacts under <outDir>/<probe.id>/.
 export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
   const page = await context.newPage();
@@ -183,6 +203,8 @@ export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
     await page.waitForLoadState("networkidle").catch(() => {});
     if (opts.scroll) await scrollToLoad(page); // trigger lazy/infinite-scroll loading
     await settleContent(page, { stableMs: opts.settleStableMs, timeoutMs: opts.settleTimeoutMs });
+
+    await normalizeTransientState(page); // blur focus + park pointer so :focus/:hover don't leak
 
     const domHtml = await page.content();
     const tree = await page.evaluate(buildDomTreeInPage, STYLE_PROPS);

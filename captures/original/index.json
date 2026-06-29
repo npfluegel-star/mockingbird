@@ -2,7 +2,7 @@
   "target": "auto-explored",
   "baseURL": "http://localhost:4173",
   "label": "original",
-  "capturedAt": "2026-06-29T20:30:57.528Z",
+  "capturedAt": "2026-06-29T22:10:49.449Z",
   "probeCount": 12,
   "results": [
     {
@@ -63,19 +63,19 @@
       "id": "screen-new--create",
       "ok": true,
       "requests": 2,
-      "finalUrl": "http://localhost:56811/#/contact/5"
+      "finalUrl": "http://localhost:62063/#/contact/5"
     },
     {
       "id": "screen-contact-id--delete",
       "ok": true,
       "requests": 3,
-      "finalUrl": "http://localhost:56817/#/"
+      "finalUrl": "http://localhost:62074/#/"
     },
     {
       "id": "screen-contact-id-edit--update",
       "ok": true,
       "requests": 3,
-      "finalUrl": "http://localhost:56823/#/contact/1"
+      "finalUrl": "http://localhost:62086/#/contact/1"
     }
   ]
 }
