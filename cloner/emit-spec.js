@@ -66,7 +66,7 @@ async function main() {
   // ---- assemble the spec ----
   // drop non-app traffic (static assets, i18n bundles, CDN/analytics/Cloudflare) so they
   // don't pollute the API contract or get mistaken for data entities (e.g. en.json).
-  const appNetwork = allNetwork.filter((e) => isAppEndpoint(e.url));
+  const appNetwork = allNetwork.filter((e) => isAppEndpoint(e.url, e.host));
   const apiContract = buildApiContract(appNetwork);
   const apiEntities = buildDataModel(apiContract);
   // when there's no API to recover entities from (static HTML), infer them from repeated
@@ -88,7 +88,7 @@ async function main() {
     interactions: describeInteractions(p.meta),
     // only real app calls — drop assets/i18n/analytics so the brief and behavioral grade
     // aren't polluted by beacons a clone never fires.
-    apiCalls: p.network.filter((n) => isAppEndpoint(n.url)).map((n) => `${n.method} ${n.url} -> ${n.status}`),
+    apiCalls: p.network.filter((n) => isAppEndpoint(n.url, n.host)).map((n) => `${n.method} ${n.url} -> ${n.status}`),
     screenshot: `reference/${p.meta.id}.png`,
     componentTree: pruneTree(p.tree),
   }));

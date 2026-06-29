@@ -86,6 +86,7 @@ function attachNetworkCollector(page) {
       entries.push({
         method: req.method(),
         url: new URL(url).pathname + new URL(url).search,
+        host: new URL(url).host,
         status: response.status(),
         contentType: ct.split(";")[0],
         requestBody,

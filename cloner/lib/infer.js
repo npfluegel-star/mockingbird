@@ -51,16 +51,35 @@ export function normalizePath(rawPath) {
   return { path: norm, query };
 }
 
-// Is this a real APP API endpoint, vs static assets / i18n bundles / CDN + analytics
-// infra? Shared so the API contract, the per-screen call list, AND the behavioral grader
-// all agree — otherwise a site's analytics beacons (which a clone never fires) sink the
-// behavioral layer and pollute the brief.
-export function isAppEndpoint(urlPath) {
+// Known third-party ad / analytics / tag-manager HOSTS — a clone never reproduces their
+// traffic, so it must not count toward the API contract or the behavioral grade. Matched as
+// a suffix so subdomains (td.doubleclick.net, www.google-analytics.com) are covered.
+const AD_HOSTS = [
+  "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
+  "googletagmanager.com", "googletagservices.com", "adservice.google.com", "g.doubleclick.net",
+  "scorecardresearch.com", "facebook.com", "facebook.net", "hotjar.com", "segment.io",
+  "segment.com", "mixpanel.com", "amplitude.com", "sentry.io", "fullstory.com", "clarity.ms",
+];
+
+// Is this a real APP API endpoint, vs static assets / i18n bundles / CDN + analytics + AD
+// infra? Shared so the API contract, the per-screen call list, AND the behavioral grader all
+// agree — otherwise a site's ad/analytics beacons (which a clone never fires) sink the
+// behavioral layer and pollute the brief. `host` is optional (older captures omit it); when
+// present it enables host-based ad-network filtering on top of the path heuristics.
+export function isAppEndpoint(urlPath, host) {
+  if (host) {
+    const h = String(host).toLowerCase();
+    if (AD_HOSTS.some((ad) => h === ad || h.endsWith("." + ad))) return false;
+  }
   const p = (urlPath || "").split("?")[0];
   if (/^\/cdn-cgi\//i.test(p)) return false; // Cloudflare / CDN infrastructure
   if (/\/(assets|i18n|locales?|static)\//i.test(p)) return false; // bundles, translations
   if (/\.(js|mjs|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|map|json)$/i.test(p)) return false; // asset/data files
   if (/\/(rum|analytics|telemetry|beacon|collect|pixel|gtag|gtm)(\/|$)/i.test(p)) return false; // analytics
+  // ad / tracking / real-time-transport paths (Google ad event-log `/el/…`, sodar, pagead,
+  // doubleclick, gen_204 beacons, socket.io polling) — not a site's own REST surface.
+  if (/\/(pagead|sodar|getconfig|gampad|adview|gen_204|dbm|videoplayback|doubleclick|googlesyndication|googleadservices|socket\.io)(\/|$)/i.test(p)) return false;
+  if (/^\/el\/[A-Za-z0-9_-]{16,}/.test(p)) return false; // Google ad event-logging beacons
   return true;
 }
 

@@ -1,0 +1,40 @@
+// isAppEndpoint must distinguish a site's OWN API from third-party ad/analytics/transport
+// traffic — otherwise a clone (which never fires ad beacons) is floored on the behavioral
+// layer and the brief's API contract is polluted. Filtering is by PATH pattern and by known
+// ad/analytics HOST (captured alongside the path).
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isAppEndpoint } from "../cloner/lib/infer.js";
+
+test("keeps a site's own REST endpoints", () => {
+  assert.equal(isAppEndpoint("/api/contacts"), true);
+  assert.equal(isAppEndpoint("/api/articles?limit=3"), true);
+  assert.equal(isAppEndpoint("/notes/api/users"), true);
+});
+
+test("drops Google ad / tracking PATHS (the notes/automationexercise pollution)", () => {
+  assert.equal(isAppEndpoint("/el/AGSKWxUbJpNiLSN9A3pB_M-2RxCodCJ"), false);
+  assert.equal(isAppEndpoint("/getconfig/sodar"), false);
+  assert.equal(isAppEndpoint("/pagead/ping"), false);
+  assert.equal(isAppEndpoint("/pagead/gen_204?id=x"), false);
+  assert.equal(isAppEndpoint("/socket.io/?EIO=4&transport=polling"), false);
+  assert.equal(isAppEndpoint("/dbm/vast"), false);
+});
+
+test("drops requests to known ad/analytics HOSTS regardless of path", () => {
+  assert.equal(isAppEndpoint("/", "doubleclick.net"), false);
+  assert.equal(isAppEndpoint("/x", "td.doubleclick.net"), false);
+  assert.equal(isAppEndpoint("/pcs/activeview", "googlesyndication.com"), false);
+  assert.equal(isAppEndpoint("/ccm/collect", "www.google-analytics.com"), false);
+  assert.equal(isAppEndpoint("/gtm.js", "www.googletagmanager.com"), false);
+  // first-party host with a normal path is kept
+  assert.equal(isAppEndpoint("/api/things", "myapp.example.com"), true);
+});
+
+test("still drops assets and the original analytics patterns", () => {
+  assert.equal(isAppEndpoint("/assets/app.js"), false);
+  assert.equal(isAppEndpoint("/main.css"), false);
+  assert.equal(isAppEndpoint("/g/collect?v=2"), false);
+  assert.equal(isAppEndpoint("/cdn-cgi/rum"), false);
+});

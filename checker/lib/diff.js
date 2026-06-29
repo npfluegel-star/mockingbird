@@ -307,7 +307,7 @@ function shapeOf(entries) {
   // key: METHOD normalizedPath -> { statuses:Set, responseShape per status }
   const m = new Map();
   for (const e of entries) {
-    if (!isAppEndpoint(e.url)) continue; // ignore assets/i18n/analytics a clone never fires
+    if (!isAppEndpoint(e.url, e.host)) continue; // ignore assets/i18n/analytics a clone never fires
     const { path } = normalizePath(e.url);
     const key = `${e.method} ${path}`;
     let rec = m.get(key);
