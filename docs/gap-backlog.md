@@ -1,10 +1,13 @@
 # Mockingbird — recovery gap backlog
 
-Aggregated across 3 run(s). Ranked by sites-blocked × difficulty tier — fix the top
+Aggregated across 5 run(s). Ranked by sites-blocked × difficulty tier — fix the top
 entry to unlock the most sites. Content-free (categories + counts only).
 
 | rank | gap category | kind | sites | occurrences | tiers | score |
 | ---- | ------------ | ---- | ----- | ----------- | ----- | ----- |
-| 1 | `style-token:mismatch` | faithfulness | 1 sites | 1 | T2 | 2 |
-| 2 | `behavioral:status-mismatch` | faithfulness | 1 sites | 1 | T1 | 1 |
-| 3 | `visual:pixel-diff` | by-design | 1 sites | 6 | T2 | 2 |
+| 1 | `style-token:mismatch` | faithfulness | 3 sites | 11 | T2,T3 | 9 |
+| 2 | `behavioral:shape-mismatch` | faithfulness | 1 sites | 1 | T3 | 3 |
+| 3 | `structural:low-similarity` | faithfulness | 1 sites | 1 | T3 | 3 |
+| 4 | `behavioral:status-mismatch` | faithfulness | 1 sites | 1 | T1 | 1 |
+| 5 | `visual:pixel-diff` | by-design | 3 sites | 15 | T2,T3 | 9 |
+| 6 | `visual:region-layout` | by-design | 1 sites | 2 | T3 | 3 |
