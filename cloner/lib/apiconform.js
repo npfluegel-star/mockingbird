@@ -8,6 +8,7 @@
 // behavior did the replica reproduce" number, with each gap named.
 
 import { inferType, renderType } from "./infer.js";
+import { detectComputedFields, TRANSFORMS } from "./apicoverage.js";
 
 const shapeOf = (body) => (body === undefined || body === null ? "<<empty>>" : renderType(inferType(body)));
 const byName = (results) => new Map(results.map((r) => [r.name, r]));
@@ -34,6 +35,8 @@ export function inferInvariants(golden) {
   }
   if (find(golden, "read-deleted")) candidates.push({ kind: "delete-then-notfound", desc: "a deleted entity 404s on re-read" });
   if (golden.find((r) => /invalid|bad-email|bad-status/.test(r.name))) candidates.push({ kind: "invalid-rejected", desc: "invalid input is rejected with a 4xx" });
+  // server-derived fields (slug=slugify(name), …) confirmed by input→output correlation
+  for (const cf of detectComputedFields(golden)) candidates.push({ kind: "computed-field", desc: `${cf.field} = ${cf.transform}(${cf.from})`, ...cf });
   // keep only behaviors the golden ACTUALLY exhibits (observed, not assumed)
   return candidates.filter((inv) => checkInvariant(inv, golden) === null);
 }
@@ -61,6 +64,16 @@ function checkInvariant(inv, cand) {
       return readDeleted?.response.status === 404 ? null : { kind: "delete-then-notfound", detail: `read-deleted status ${readDeleted?.response.status}` };
     case "invalid-rejected":
       return invalid && invalid.response.status >= 400 && invalid.response.status < 500 ? null : { kind: "invalid-rejected", detail: `invalid-create status ${invalid?.response.status}` };
+    case "computed-field": {
+      // the candidate's creates must derive the field the same way (out[field] == transform(in[from]))
+      const tfn = TRANSFORMS[inv.transform];
+      const creates = cand.filter((r) => /create-valid|discover-unique-seed|discover-computed/.test(r.name) && r.response.status >= 200 && r.response.status < 300 && r.request?.body && r.response.body);
+      for (const c of creates) {
+        const want = c.request.body[inv.from] !== undefined ? String(tfn(c.request.body[inv.from])) : undefined;
+        if (want !== undefined && String(c.response.body[inv.field]) !== want) return { kind: "computed-field", detail: `${inv.field}: want ${inv.transform}(${inv.from})=${want}, got ${c.response.body[inv.field]}` };
+      }
+      return null;
+    }
     default:
       return null;
   }

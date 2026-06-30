@@ -176,6 +176,16 @@ export function buildApiProbePlan(spec, { allowMutations = true } = {}) {
         steps.push({ name: `${col}:discover-unique-seed`, method: "POST", path: col, body: mk(), mutates: true, discover: { kind: "unique-seed", field: uniqField } });
         steps.push({ name: `${col}:discover-unique-dup`, method: "POST", path: col, body: mk(), mutates: true, discover: { kind: "unique", field: uniqField } });
       }
+      // computed-field probe: a create with a DISTINCTIVE name (spaces/case/digits/punct) so a
+      // server-derived field (slug=slugify(name), …) is detectable by input→output correlation.
+      const nameField = inputNames.find((n) => /name|title/i.test(n));
+      if (nameField) {
+        const b = validBody(inputNames, entity, enums);
+        b[nameField] = "Compute Probe 42 Xy!";
+        const em = inputNames.find((n) => /email/i.test(n));
+        if (em) b[em] = "compute-probe@example.com";
+        steps.push({ name: `${col}:discover-computed`, method: "POST", path: col, body: b, mutates: true, discover: { kind: "computed" } });
+      }
     }
   }
   return steps;

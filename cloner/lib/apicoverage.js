@@ -11,6 +11,46 @@ function errorFieldsOf(body) {
   return map && typeof map === "object" && !Array.isArray(map) ? Object.keys(map) : [];
 }
 
+// Transform library for computed-field detection. A derived output field is explained when one
+// of these applied to an input field reproduces it across ALL create observations.
+export const TRANSFORMS = {
+  slugify: (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""),
+  lower: (s) => String(s).toLowerCase(),
+  upper: (s) => String(s).toUpperCase(),
+  trim: (s) => String(s).trim(),
+};
+
+// Detect server-DERIVED output fields (not in the input, a deterministic function of an input).
+// Returns [{ field, from, transform }]. Fields we can't explain (timestamps, server ids) are
+// deliberately NOT reported — they stay Tier-3 (named later, never faked).
+export function detectComputedFields(steps) {
+  const pairs = (steps || [])
+    .filter((s) => /create-valid|discover-unique-seed|discover-computed/.test(s.name || "") && s.response && s.response.status >= 200 && s.response.status < 300 && s.request && s.request.body && typeof s.request.body === "object" && s.response.body && typeof s.response.body === "object")
+    .map((s) => ({ in: s.request.body, out: s.response.body }));
+  if (!pairs.length) return [];
+  const inputKeys = new Set();
+  const outputKeys = new Set();
+  pairs.forEach((p) => { Object.keys(p.in).forEach((k) => inputKeys.add(k)); Object.keys(p.out).forEach((k) => outputKeys.add(k)); });
+
+  const out = [];
+  const claimed = new Set();
+  for (const f of outputKeys) {
+    if (inputKeys.has(f) || f === "id" || claimed.has(f)) continue; // echoed input or server id
+    for (const from of inputKeys) {
+      for (const [tname, tfn] of Object.entries(TRANSFORMS)) {
+        const explains = pairs.every((p) => p.in[from] !== undefined && p.out[f] !== undefined && String(p.out[f]) === String(tfn(p.in[from])));
+        if (explains && pairs.some((p) => String(p.out[f]) !== String(p.in[from]))) {
+          out.push({ field: f, from, transform: tname });
+          claimed.add(f);
+          break;
+        }
+      }
+      if (claimed.has(f)) break;
+    }
+  }
+  return out;
+}
+
 export function analyzeProbeResults(steps) {
   const discovered = { required: [], optional: [], enums: {}, foreignKeys: [], unique: [] };
   for (const s of steps) {
