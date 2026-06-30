@@ -5,9 +5,20 @@
 // shape AND element counts are reproducible without bloating the brief.
 
 function classesOf(node) {
-  // pruneTree's selector is "." + sorted classes, or just the tag
-  if (node.selector && node.selector.startsWith(".")) return node.selector.slice(1).split(".").filter(Boolean);
-  return [];
+  // pruneTree's selector is "." + sorted classes, or just the tag. Split on "." ONLY at bracket
+  // depth 0 — Tailwind arbitrary-value classes contain dots inside brackets (scale-[1.005],
+  // px-[0.2em]); a naive split would shred them into `scale-[1` + `005]`.
+  if (!node.selector || !node.selector.startsWith(".")) return [];
+  const out = [];
+  let cur = "", depth = 0;
+  for (const ch of node.selector.slice(1)) {
+    if (ch === "[" || ch === "(") depth++;
+    else if (ch === "]" || ch === ")") depth--;
+    if (ch === "." && depth === 0) { if (cur) out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
 }
 
 function openTag(node) {
