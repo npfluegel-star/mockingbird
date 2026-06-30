@@ -76,6 +76,10 @@ export function recoverStylesheet(trees) {
   // size — and including volatile geometry in the discrimination signature fragments a single
   // context (e.g. a card whose height varies by content) into many singletons, which then
   // suppresses the discriminating-ancestor rule. Normalizing here keeps context buckets stable.
+  // semantic structural tags that make ROBUST ancestor discriminators (`h1 a`, `nav a`, `table
+  // td`) — far more reproducible by a clone than a brittle positional `h1:first-child a`. Used
+  // alongside class ancestors so a heading link / nav link / table cell can be styled by context.
+  const SEMANTIC_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "nav", "header", "footer", "main", "aside", "section", "article", "table", "thead", "tbody", "ul", "ol", "form"]);
   const VOLATILE = new Set(["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "top", "left", "right", "bottom", "flexBasis", "blockSize", "inlineSize"]);
   const designOnly = (styles) => {
     const o = {};
@@ -116,8 +120,12 @@ export function recoverStylesheet(trees) {
       insts.push({ sig: JSON.stringify(dStyles), styles: dStyles, ancestors });
       const kids = node.children || [];
       const childCtx = { sel, isFirst, isLast };
+      // context tokens this node contributes to its descendants: its class-selector AND its tag
+      // if semantic — so `h1 a`/`nav a`/`table td` are available as robust discriminators.
+      let childAncestors = ancestors;
       const ownCtx = ctxSel(node);
-      const childAncestors = ownCtx ? (ancestors.includes(ownCtx) ? ancestors : [...ancestors, ownCtx]) : ancestors;
+      if (ownCtx && !childAncestors.includes(ownCtx)) childAncestors = [...childAncestors, ownCtx];
+      if (SEMANTIC_TAGS.has(node.tag) && !childAncestors.includes(node.tag)) childAncestors = [...childAncestors, node.tag];
       kids.forEach((c, i) => visit(c, i === 0, i === kids.length - 1, childCtx, childAncestors));
     }
     for (const tree of trees) visit(tree, false, false, null, []);
