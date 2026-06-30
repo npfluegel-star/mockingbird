@@ -29,12 +29,44 @@ function valueFor(field, enums) {
   return `probe-${field.name}`;
 }
 
-// A valid request body from an entity's fields (omit server-allocated id/timestamps).
-function validBody(entity, enums) {
+// Top-level field names of a rendered object-shape string ("{ name: string, email: T }" →
+// [name, email]). Depth-aware so nested objects/arrays don't leak inner keys.
+function topLevelKeys(shape) {
+  if (typeof shape !== "string") return null;
+  const s = shape.trim();
+  if (!s.startsWith("{") || !s.endsWith("}")) return null;
+  const inner = s.slice(1, -1);
+  const parts = [];
+  let depth = 0, cur = "";
+  for (const ch of inner) {
+    if ("{[(".includes(ch)) depth++;
+    else if ("}])".includes(ch)) depth--;
+    if (ch === "," && depth === 0) {
+      parts.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts.map((p) => p.split(":")[0].trim()).filter((k) => /^\w+$/.test(k));
+}
+
+// fields a write endpoint ACTUALLY accepts: the request shape's keys if recovered, else the
+// entity fields minus server-output fields (id/timestamps/operation-results like `deleted`).
+const OUTPUT_FIELD = /^(id|deleted|created|updated|modified|removed)$|_id$|(created|updated|modified)_?at$/i;
+function inputFieldNames(writeEndpoint, entity) {
+  const fromShape = writeEndpoint && topLevelKeys(writeEndpoint.request);
+  if (fromShape && fromShape.length) return fromShape;
+  return (entity.fields || []).map((f) => f.name).filter((n) => !OUTPUT_FIELD.test(n));
+}
+
+// A valid request body for a write endpoint (content-free placeholder values).
+function validBody(fieldNames, entity, enums) {
+  const typeOf = (n) => ((entity.fields || []).find((f) => f.name === n) || {}).type;
   const body = {};
-  for (const f of entity.fields || []) {
-    const v = valueFor(f, enums);
-    if (v !== undefined) body[f.name] = v;
+  for (const name of fieldNames) {
+    if (OUTPUT_FIELD.test(name)) continue;
+    const v = valueFor({ name, type: typeOf(name) }, enums);
+    if (v !== undefined) body[name] = v;
   }
   return body;
 }
@@ -79,13 +111,17 @@ export function buildApiProbePlan(spec, { allowMutations = true } = {}) {
 
     if (!allowMutations) continue;
 
+    const postEp = eps.find((e) => e.method === "POST" && !idParam(e.path));
+    const putEp = eps.find((e) => e.method === "PUT" && idParam(e.path));
+
     // ---- CRUD lifecycle (mutating) ----
     if (isRest) {
-      const body = validBody(entity, enums);
+      const body = validBody(inputFieldNames(postEp, entity), entity, enums);
       steps.push({ name: `${col}:create-valid`, method: "POST", path: col, body, mutates: true, capture: { newId: "id" }, expectStatus: 201 });
       steps.push({ name: `${col}:read-created`, method: "GET", path: `${col}/{newId}`, mutates: false, expectStatus: 200 });
       if (has("PUT", true)) {
-        const upd = { ...body, ...(body.name !== undefined ? { name: "Probe Updated" } : {}) };
+        const updBody = validBody(inputFieldNames(putEp, entity), entity, enums);
+        const upd = { ...updBody, ...(updBody.name !== undefined ? { name: "Probe Updated" } : {}) };
         steps.push({ name: `${col}:update`, method: "PUT", path: `${col}/{newId}`, body: upd, mutates: true, expectStatus: 200 });
         steps.push({ name: `${col}:read-updated`, method: "GET", path: `${col}/{newId}`, mutates: false, expectStatus: 200 });
       }
@@ -98,10 +134,11 @@ export function buildApiProbePlan(spec, { allowMutations = true } = {}) {
     // ---- validation / error probes (mutating POST with bad input) ----
     if (has("POST", false)) {
       steps.push({ name: `${col}:create-invalid-empty`, method: "POST", path: col, body: {}, mutates: true, expectStatus: 422 });
-      const badEmailField = (entity.fields || []).find((f) => /email/i.test(f.name));
+      const inputNames = inputFieldNames(postEp, entity);
+      const badEmailField = inputNames.find((n) => /email/i.test(n));
       if (badEmailField) {
-        const bad = validBody(entity, enums);
-        bad[badEmailField.name] = "not-an-email";
+        const bad = validBody(inputNames, entity, enums);
+        bad[badEmailField] = "not-an-email";
         steps.push({ name: `${col}:create-bad-email`, method: "POST", path: col, body: bad, mutates: true, expectStatus: 422 });
       }
       steps.push({ name: `${col}:malformed-body`, method: "POST", path: col, body: "}{ not json", mutates: true, expectStatus: 400 });

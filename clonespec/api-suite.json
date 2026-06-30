@@ -1,0 +1,320 @@
+{
+  "spec": "",
+  "generatedBy": "api-probe",
+  "steps": [
+    {
+      "name": "/api/contacts:list",
+      "method": "GET",
+      "path": "/api/contacts",
+      "mutates": false,
+      "request": {},
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "contacts": [
+            {
+              "id": 1,
+              "name": "Ada Lovelace",
+              "email": "ada@analytical.engine",
+              "company": "Analytical Engine Co",
+              "status": "Active",
+              "notes": "First programmer. Owes a demo.",
+              "createdAt": "2024-01-15T10:00:00.000Z",
+              "updatedAt": "2024-01-15T10:00:00.000Z"
+            },
+            {
+              "id": 2,
+              "name": "Alan Turing",
+              "email": "alan@bletchley.uk",
+              "company": "Bletchley Park",
+              "status": "Lead",
+              "notes": "Intro'd via the cipher group.",
+              "createdAt": "2024-01-15T10:00:00.000Z",
+              "updatedAt": "2024-01-15T10:00:00.000Z"
+            },
+            {
+              "id": 3,
+              "name": "Grace Hopper",
+              "email": "grace@navy.mil",
+              "company": "US Navy",
+              "status": "Active",
+              "notes": "Compiler pioneer. Loves a nanosecond.",
+              "createdAt": "2024-01-15T10:00:00.000Z",
+              "updatedAt": "2024-01-15T10:00:00.000Z"
+            },
+            {
+              "id": 4,
+              "name": "Katherine Johnson",
+              "email": "kjohnson@nasa.gov",
+              "company": "NASA",
+              "status": "Archived",
+              "notes": "Trajectory legend. Re-engage Q3.",
+              "createdAt": "2024-01-15T10:00:00.000Z",
+              "updatedAt": "2024-01-15T10:00:00.000Z"
+            }
+          ],
+          "total": 4
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:filter-status",
+      "method": "GET",
+      "path": "/api/contacts?status=Active",
+      "mutates": false,
+      "request": {},
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "contacts": [
+            {
+              "id": 1,
+              "name": "Ada Lovelace",
+              "email": "ada@analytical.engine",
+              "company": "Analytical Engine Co",
+              "status": "Active",
+              "notes": "First programmer. Owes a demo.",
+              "createdAt": "2024-01-15T10:00:00.000Z",
+              "updatedAt": "2024-01-15T10:00:00.000Z"
+            },
+            {
+              "id": 3,
+              "name": "Grace Hopper",
+              "email": "grace@navy.mil",
+              "company": "US Navy",
+              "status": "Active",
+              "notes": "Compiler pioneer. Loves a nanosecond.",
+              "createdAt": "2024-01-15T10:00:00.000Z",
+              "updatedAt": "2024-01-15T10:00:00.000Z"
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:missing-id",
+      "method": "GET",
+      "path": "/api/contacts/999999999",
+      "mutates": false,
+      "request": {},
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "error": "Not found"
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:create-valid",
+      "method": "POST",
+      "path": "/api/contacts",
+      "mutates": true,
+      "request": {
+        "body": {
+          "name": "Probe Name",
+          "email": "probe@example.com",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": 5,
+          "name": "Probe Name",
+          "email": "probe@example.com",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes",
+          "createdAt": "2026-06-30T15:54:55.414Z",
+          "updatedAt": "2026-06-30T15:54:55.414Z"
+        }
+      },
+      "captured": {
+        "newId": 5
+      }
+    },
+    {
+      "name": "/api/contacts:read-created",
+      "method": "GET",
+      "path": "/api/contacts/5",
+      "mutates": false,
+      "request": {},
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": 5,
+          "name": "Probe Name",
+          "email": "probe@example.com",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes",
+          "createdAt": "2026-06-30T15:54:55.414Z",
+          "updatedAt": "2026-06-30T15:54:55.414Z"
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:update",
+      "method": "PUT",
+      "path": "/api/contacts/5",
+      "mutates": true,
+      "request": {
+        "body": {
+          "name": "Probe Updated",
+          "email": "probe@example.com",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": 5,
+          "name": "Probe Updated",
+          "email": "probe@example.com",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes",
+          "createdAt": "2026-06-30T15:54:55.414Z",
+          "updatedAt": "2026-06-30T15:54:55.415Z"
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:read-updated",
+      "method": "GET",
+      "path": "/api/contacts/5",
+      "mutates": false,
+      "request": {},
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": 5,
+          "name": "Probe Updated",
+          "email": "probe@example.com",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes",
+          "createdAt": "2026-06-30T15:54:55.414Z",
+          "updatedAt": "2026-06-30T15:54:55.415Z"
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:delete",
+      "method": "DELETE",
+      "path": "/api/contacts/5",
+      "mutates": true,
+      "request": {},
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "deleted": 5
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:read-deleted",
+      "method": "GET",
+      "path": "/api/contacts/5",
+      "mutates": false,
+      "request": {},
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "error": "Not found"
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:create-invalid-empty",
+      "method": "POST",
+      "path": "/api/contacts",
+      "mutates": true,
+      "request": {
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "errors": {
+            "name": "Name is required",
+            "email": "A valid email is required"
+          }
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:create-bad-email",
+      "method": "POST",
+      "path": "/api/contacts",
+      "mutates": true,
+      "request": {
+        "body": {
+          "name": "Probe Name",
+          "email": "not-an-email",
+          "company": "probe-company",
+          "status": "Active",
+          "notes": "probe-notes"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "errors": {
+            "email": "A valid email is required"
+          }
+        }
+      }
+    },
+    {
+      "name": "/api/contacts:malformed-body",
+      "method": "POST",
+      "path": "/api/contacts",
+      "mutates": true,
+      "request": {
+        "body": "}{ not json"
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "error": "invalid JSON"
+        }
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "kind": "fresh-id",
+      "desc": "create returns an id greater than any existing row"
+    },
+    {
+      "kind": "readback-persists",
+      "desc": "fields POSTed to create are returned by read-created"
+    },
+    {
+      "kind": "delete-then-notfound",
+      "desc": "a deleted entity 404s on re-read"
+    },
+    {
+      "kind": "invalid-rejected",
+      "desc": "invalid input is rejected with a 4xx"
+    }
+  ]
+}

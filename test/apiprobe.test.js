@@ -11,7 +11,7 @@ import { buildApiProbePlan } from "../cloner/lib/apiprobe.js";
 const spec = {
   apiContract: [
     { method: "GET", path: "/api/contacts", query: ["status", "q"], request: null, responses: { 200: "{ contacts: T[], total: number }" } },
-    { method: "POST", path: "/api/contacts", query: [], request: "{ name: string, email: string }", responses: { 201: "{ id: number }", 422: "{ errors: T }" } },
+    { method: "POST", path: "/api/contacts", query: [], request: "{ name: string, email: string, company: string, status: string, notes: string }", responses: { 201: "{ id: number }", 422: "{ errors: T }" } },
     { method: "GET", path: "/api/contacts/:id", query: [], request: null, responses: { 200: "{ id: number }", 404: "{ error: string }" } },
     { method: "PUT", path: "/api/contacts/:id", query: [], request: "{ name: string }", responses: { 200: "{ id: number }", 422: "{ errors: T }" } },
     { method: "DELETE", path: "/api/contacts/:id", query: [], request: null, responses: { 200: "{ deleted: number }", 404: "{ error: string }" } },
