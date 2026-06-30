@@ -18,6 +18,21 @@ import { runApiPlan, withFreshTarget } from "../cloner/lib/apirunner.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Turn graded divergences into natural-language repair instructions for a rebuild iteration —
+// the backend analog of checker/check.js fixTaskFor. Each names exactly what the real backend
+// did so the next reconstruction can match it.
+function backendFixTasks(divergences, suite) {
+  const rule = (s) => (suite.steps.find((x) => x.name === s) || {});
+  return divergences.map((d) => {
+    if (d.kind === "status") return `[${d.step}] returns ${d.candidate} but the real backend returns ${d.golden}. ${d.step.includes("discover-fk") ? "Reject an unknown foreign-key reference (422)." : d.step.includes("discover-required") ? "This field is REQUIRED (422 when omitted)." : d.step.includes("discover-enum") ? "This field is enum-constrained (422 on an out-of-domain value)." : d.step.includes("discover-unique") ? "This field must be UNIQUE (422 on a duplicate)." : "Match the status code."}`;
+    if (d.kind === "shape") return `[${d.step}] response shape ${d.candidate} ≠ ${d.golden}. Match the keys (a list is { items, total }-style; create returns the full entity).`;
+    if (d.kind === "missing") return `[${d.step}] the candidate never handled this call — implement the endpoint.`;
+    if (d.kind === "computed-field") return `Computed field broken: ${d.detail}. Derive it server-side.`;
+    if (d.step === "<invariant>") return `Invariant ${d.kind} broken: ${d.detail}.`;
+    return JSON.stringify(d);
+  });
+}
+
 function parseArgs(argv) {
   const a = { spec: path.join(__dirname, "..", "clonespec"), base: null, targetCmd: null, report: null };
   for (let i = 2; i < argv.length; i++) {
@@ -66,14 +81,15 @@ async function main() {
   }
 
   const result = gradeApiResponses(suite.steps, candidate);
-  const report = { checkedAt: new Date().toISOString(), score: result.score, passed: result.passed, total: result.total, divergences: result.divergences, candidate };
+  const fixTasks = backendFixTasks(result.divergences, suite);
+  const report = { checkedAt: new Date().toISOString(), score: result.score, passed: result.passed, total: result.total, divergences: result.divergences, fixTasks, candidate };
   await fs.mkdir(path.dirname(args.report), { recursive: true });
   await fs.writeFile(args.report, JSON.stringify(report, null, 2));
 
   console.log(`\nAPI conformance: ${result.passed}/${result.total} checks  →  score ${result.score}`);
   if (result.divergences.length) {
-    console.log("Divergences:");
-    for (const d of result.divergences.slice(0, 20)) console.log(`  • [${d.step}] ${d.kind}: ${JSON.stringify({ golden: d.golden, candidate: d.candidate, detail: d.detail })}`);
+    console.log("Fix-tasks (repair for the next reconstruction):");
+    for (const t of fixTasks.slice(0, 25)) console.log(`  • ${t}`);
     process.exitCode = 1;
   } else {
     console.log("✅ Candidate reproduces all observed backend behavior.");
