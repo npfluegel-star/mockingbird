@@ -68,3 +68,26 @@ replayable, falsifiable oracle. Whatever the replica gets wrong, the grade names
      contract+suite alone → api-check scores how much backend behavior it reproduced.
 - **M1+:** coverage exploration (edge inputs, sequences, auth states); LLM backend-logic
   inference; per-collection invariant libraries; wire into the main pipeline + dashboard.
+
+## M0 result (2026-06-30) — PROVEN on the fixture
+
+Built end-to-end and demonstrated on the Contacts CRUD fixture:
+- `cloner/api-probe.js` ran a **12-step** battery (CRUD lifecycle + validation + filter +
+  malformed/404) against a fresh isolated golden instance → `api-suite.json`
+  (status codes 200×6, 201, 400, 404×2, 422×2) + 4 inferred invariants.
+- A fresh agent built `clone-api/server.js` from **only** the contract + api-suite
+  (no fixture source) — a 215-line zero-dep mock backend.
+- `checker/api-check.js` replay-graded it: **28/28 checks → score 1.0.** The replica
+  reproduces every observed endpoint, the validation rules it *inferred from the 422
+  examples* (required name, email format, per-field error maps, 400 on malformed JSON), and
+  all four invariants (fresh monotonic id, read-back persistence, delete→404, invalid→4xx).
+- Self-grade (fixture vs a fresh fixture instance) is also 1.0 — the oracle reproduces itself,
+  so the grader is calibrated.
+
+**Verdict.** For a CRUD/content/catalog backend whose behavior is fully *triggerable*, a
+conformant replica is recoverable from the frontend and the score *measures* it. The 1.0 here
+reflects that the fixture has no Tier-3 hidden logic — on a real app the score drops and the
+named divergences are exactly the un-observable surface. The number is honest by construction.
+
+The frontend page pipeline is unaffected (fixture still 12/12 clean on the gradeable layers);
+49 unit tests green.

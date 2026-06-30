@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-06-30T15:56:34.277Z",
+  "checkedAt": "2026-06-30T15:56:55.344Z",
   "score": 1,
   "passed": 28,
   "total": 28,
@@ -18,43 +18,43 @@
           "contacts": [
             {
               "id": 1,
-              "name": "Ada Lovelace",
-              "email": "ada@analytical.engine",
-              "company": "Analytical Engine Co",
+              "name": "Placeholder One",
+              "email": "one@example.com",
+              "company": "Example Co",
               "status": "Active",
-              "notes": "First programmer. Owes a demo.",
-              "createdAt": "2024-01-15T10:00:00.000Z",
-              "updatedAt": "2024-01-15T10:00:00.000Z"
+              "notes": "Seed placeholder contact.",
+              "createdAt": "2024-01-01T00:00:00.000Z",
+              "updatedAt": "2024-01-01T00:00:00.000Z"
             },
             {
               "id": 2,
-              "name": "Alan Turing",
-              "email": "alan@bletchley.uk",
-              "company": "Bletchley Park",
+              "name": "Placeholder Two",
+              "email": "two@example.com",
+              "company": "Sample Labs",
               "status": "Lead",
-              "notes": "Intro'd via the cipher group.",
-              "createdAt": "2024-01-15T10:00:00.000Z",
-              "updatedAt": "2024-01-15T10:00:00.000Z"
+              "notes": "Seed placeholder contact.",
+              "createdAt": "2024-01-01T00:00:00.000Z",
+              "updatedAt": "2024-01-01T00:00:00.000Z"
             },
             {
               "id": 3,
-              "name": "Grace Hopper",
-              "email": "grace@navy.mil",
-              "company": "US Navy",
+              "name": "Placeholder Three",
+              "email": "three@example.com",
+              "company": "Demo Industries",
               "status": "Active",
-              "notes": "Compiler pioneer. Loves a nanosecond.",
-              "createdAt": "2024-01-15T10:00:00.000Z",
-              "updatedAt": "2024-01-15T10:00:00.000Z"
+              "notes": "Seed placeholder contact.",
+              "createdAt": "2024-01-01T00:00:00.000Z",
+              "updatedAt": "2024-01-01T00:00:00.000Z"
             },
             {
               "id": 4,
-              "name": "Katherine Johnson",
-              "email": "kjohnson@nasa.gov",
-              "company": "NASA",
+              "name": "Placeholder Four",
+              "email": "four@example.com",
+              "company": "Mock Holdings",
               "status": "Archived",
-              "notes": "Trajectory legend. Re-engage Q3.",
-              "createdAt": "2024-01-15T10:00:00.000Z",
-              "updatedAt": "2024-01-15T10:00:00.000Z"
+              "notes": "Seed placeholder contact.",
+              "createdAt": "2024-01-01T00:00:00.000Z",
+              "updatedAt": "2024-01-01T00:00:00.000Z"
             }
           ],
           "total": 4
@@ -74,23 +74,23 @@
           "contacts": [
             {
               "id": 1,
-              "name": "Ada Lovelace",
-              "email": "ada@analytical.engine",
-              "company": "Analytical Engine Co",
+              "name": "Placeholder One",
+              "email": "one@example.com",
+              "company": "Example Co",
               "status": "Active",
-              "notes": "First programmer. Owes a demo.",
-              "createdAt": "2024-01-15T10:00:00.000Z",
-              "updatedAt": "2024-01-15T10:00:00.000Z"
+              "notes": "Seed placeholder contact.",
+              "createdAt": "2024-01-01T00:00:00.000Z",
+              "updatedAt": "2024-01-01T00:00:00.000Z"
             },
             {
               "id": 3,
-              "name": "Grace Hopper",
-              "email": "grace@navy.mil",
-              "company": "US Navy",
+              "name": "Placeholder Three",
+              "email": "three@example.com",
+              "company": "Demo Industries",
               "status": "Active",
-              "notes": "Compiler pioneer. Loves a nanosecond.",
-              "createdAt": "2024-01-15T10:00:00.000Z",
-              "updatedAt": "2024-01-15T10:00:00.000Z"
+              "notes": "Seed placeholder contact.",
+              "createdAt": "2024-01-01T00:00:00.000Z",
+              "updatedAt": "2024-01-01T00:00:00.000Z"
             }
           ],
           "total": 2
@@ -135,8 +135,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:56:34.271Z",
-          "updatedAt": "2026-06-30T15:56:34.271Z"
+          "createdAt": "2026-06-30T15:56:55.334Z",
+          "updatedAt": "2026-06-30T15:56:55.334Z"
         }
       },
       "captured": {
@@ -159,8 +159,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:56:34.271Z",
-          "updatedAt": "2026-06-30T15:56:34.271Z"
+          "createdAt": "2026-06-30T15:56:55.334Z",
+          "updatedAt": "2026-06-30T15:56:55.334Z"
         }
       }
     },
@@ -188,8 +188,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:56:34.271Z",
-          "updatedAt": "2026-06-30T15:56:34.272Z"
+          "createdAt": "2026-06-30T15:56:55.334Z",
+          "updatedAt": "2026-06-30T15:56:55.338Z"
         }
       }
     },
@@ -209,8 +209,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:56:34.271Z",
-          "updatedAt": "2026-06-30T15:56:34.272Z"
+          "createdAt": "2026-06-30T15:56:55.334Z",
+          "updatedAt": "2026-06-30T15:56:55.338Z"
         }
       }
     },
