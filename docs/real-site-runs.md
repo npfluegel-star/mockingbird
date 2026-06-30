@@ -361,7 +361,7 @@ Batch 6 stressed three new surfaces: prismjs.com (syntax-highlighted code), hype
 | Site | structural | style-token | behavioral | signal |
 |---|---|---|---|---|
 | **simplecss demo** (kitchen-sink) | **1.0** all 5 | 0.99–0.996 | 1.0 | broad element coverage, near-clean |
-| **hyperui** (Tailwind) | 1.0 all 4 | 0.84 → (escape fix below) | 1.0 | special-char-class fix; one screen fully clean |
+| **hyperui** (Tailwind) | 0.96–1.0 all 4 | **0.84 → 0.999** (escape fix) | 1.0 | special-char-class fix; one screen fully clean |
 | **prismjs** (code) | mixed | 0.93–0.98 | mixed | the cloneability LIMIT (below) |
 
 **Three fixes (each unit-tested):**
