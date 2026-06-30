@@ -33,6 +33,20 @@ test("inferInvariants derives the observed backend behaviors", () => {
   assert.ok(kinds.includes("invalid-rejected"), "invalid input is rejected (4xx)");
 });
 
+test("does NOT assert an invariant the golden itself violates (a fake API that doesn't persist)", () => {
+  // jsonplaceholder-style: POST returns a fresh id, but the entity is never saved → 404.
+  const fake = [
+    { name: "p:list", method: "GET", response: { status: 200, body: { posts: [{ id: 1 }, { id: 2 }], total: 2 } } },
+    { name: "p:create-valid", method: "POST", request: { body: { title: "x" } }, response: { status: 201, body: { id: 101, title: "x" } }, captured: { newId: 101 } },
+    { name: "p:read-created", method: "GET", response: { status: 404, body: {} } }, // not persisted
+    { name: "p:create-invalid-empty", method: "POST", request: { body: {} }, response: { status: 201, body: { id: 102 } } }, // no validation
+  ];
+  const kinds = inferInvariants(fake).map((i) => i.kind);
+  assert.ok(kinds.includes("fresh-id"), "fresh-id still holds (101 > 2)");
+  assert.ok(!kinds.includes("readback-persists"), "must NOT assert persistence the API doesn't have");
+  assert.ok(!kinds.includes("invalid-rejected"), "must NOT assert validation the API doesn't do");
+});
+
 test("a faithful candidate scores 1.0", () => {
   const r = gradeApiResponses(golden, goodCandidate);
   assert.equal(r.score, 1, `expected 1.0, got ${r.score}; divergences ${JSON.stringify(r.divergences)}`);

@@ -19,23 +19,23 @@ const maxId = (listBody) => {
 };
 
 // Derive the backend behaviors the GOLDEN run exhibits, as named, re-checkable invariants.
+// An invariant is OBSERVED behavior, so we only assert one when the relevant steps exist AND
+// the golden itself satisfies it — e.g. a fake API (jsonplaceholder) whose writes don't
+// persist will NOT get a `readback-persists` invariant, because its own read-after-create
+// 404s. This keeps the grade honest: the candidate is held to what the real backend does.
 export function inferInvariants(golden) {
-  const inv = [];
   const create = find(golden, "create-valid");
-  const list = find(golden, ":list");
-  const readCreated = find(golden, "read-created");
-  const readDeleted = find(golden, "read-deleted");
-  const invalid = golden.find((r) => /invalid|bad-email|bad-status/.test(r.name));
-
+  const candidates = [];
   if (create && create.response.status >= 200 && create.response.status < 300 && typeof create.response.body?.id === "number") {
-    if (list) inv.push({ kind: "fresh-id", desc: "create returns an id greater than any existing row" });
-    if (readCreated && create.request?.body && typeof create.request.body === "object") {
-      inv.push({ kind: "readback-persists", desc: "fields POSTed to create are returned by read-created" });
+    if (find(golden, ":list")) candidates.push({ kind: "fresh-id", desc: "create returns an id greater than any existing row" });
+    if (find(golden, "read-created") && create.request?.body && typeof create.request.body === "object") {
+      candidates.push({ kind: "readback-persists", desc: "fields POSTed to create are returned by read-created" });
     }
   }
-  if (readDeleted && readDeleted.response.status === 404) inv.push({ kind: "delete-then-notfound", desc: "a deleted entity 404s on re-read" });
-  if (invalid && invalid.response.status >= 400 && invalid.response.status < 500) inv.push({ kind: "invalid-rejected", desc: "invalid input is rejected with a 4xx" });
-  return inv;
+  if (find(golden, "read-deleted")) candidates.push({ kind: "delete-then-notfound", desc: "a deleted entity 404s on re-read" });
+  if (golden.find((r) => /invalid|bad-email|bad-status/.test(r.name))) candidates.push({ kind: "invalid-rejected", desc: "invalid input is rejected with a 4xx" });
+  // keep only behaviors the golden ACTUALLY exhibits (observed, not assumed)
+  return candidates.filter((inv) => checkInvariant(inv, golden) === null);
 }
 
 function checkInvariant(inv, cand) {
