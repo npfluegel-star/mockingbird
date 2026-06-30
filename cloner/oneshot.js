@@ -11,59 +11,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { treeToSkeleton } from "./lib/skeleton.js";
+import { compileCss } from "./lib/css.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-// graded + layout-helpful props to compile into CSS (skip width/height/position which
-// would over-constrain a responsive rebuild; marginTop is graded so keep it).
-const EMIT_PROPS = [
-  "display", "appearance", "boxSizing", "flexDirection", "flexWrap", "alignItems", "justifyContent", "gap", "gridTemplateColumns",
-  "color", "backgroundColor",
-  // emit border width+style (not just color) so positional rules like `tr:last-child td`
-  // that drop a border (`border-bottom-width:0px; border-bottom-style:none`) survive — the
-  // colors alone don't change, so the removal would otherwise be unexpressible.
-  "borderTopWidth", "borderTopStyle", "borderTopColor",
-  "borderBottomWidth", "borderBottomStyle", "borderBottomColor",
-  "borderRadius", "boxShadow",
-  "fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "textTransform", "textDecorationLine",
-  "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop",
-];
-const kebab = (p) => p.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
-
-// Keep the brief one-shot-able on very large sites: budget the emitted rules by IMPORTANCE.
-// Base rules are ranked by element count (how much of the page they paint); a derived
-// (positional/contextual) rule inherits its base selector's count, slightly deprioritized,
-// and is only kept if its base rule is kept. Focused app sites stay well under the cap and
-// are unaffected; a 2000+-rule docs site is trimmed to its load-bearing design system.
-const MAX_CSS_RULES = 900;
-
-function budgetRules(stylesheet) {
-  const baseCount = new Map();
-  for (const r of stylesheet) if (!r.base) baseCount.set(r.selector, r.count || 0);
-  const score = (r) => (r.base ? (baseCount.get(r.base) || 0) - 0.5 : r.count || 0);
-  if (stylesheet.length <= MAX_CSS_RULES) return { rules: stylesheet, dropped: 0 };
-  const ranked = [...stylesheet].sort((a, b) => score(b) - score(a));
-  const keptBase = new Set();
-  for (const r of ranked.slice(0, MAX_CSS_RULES)) if (!r.base) keptBase.add(r.selector);
-  const kept = ranked.slice(0, MAX_CSS_RULES).filter((r) => !r.base || keptBase.has(r.base));
-  return { rules: kept, dropped: stylesheet.length - kept.length };
-}
-
-function compileCss(stylesheet) {
-  const { rules, dropped } = budgetRules(stylesheet);
-  const out = [];
-  for (const rule of rules) {
-    const decls = [];
-    for (const p of EMIT_PROPS) {
-      const v = rule.styles[p];
-      if (v === undefined || v === "" || v === "auto") continue;
-      decls.push(`  ${kebab(p)}: ${v};`);
-    }
-    if (decls.length) out.push(`${rule.selector} {\n${decls.join("\n")}\n}`);
-  }
-  if (dropped) out.push(`/* ${dropped} low-frequency rules omitted to keep this brief one-shot-able */`);
-  return out.join("\n\n");
-}
 
 function parseArgs(argv) {
   const a = { spec: path.join(__dirname, "..", "clonespec"), out: null };

@@ -9,7 +9,54 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { extractSharedShell, pageBody } from "./lib/layout.js";
+import { extractSharedShell, pageBody, nodeSignature } from "./lib/layout.js";
+import { treeToSkeleton } from "./lib/skeleton.js";
+import { BODY_MARKER } from "./lib/fragments.js";
+
+const routeId = (r) => "u-" + (r || "root").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 40) || "u-root";
+
+// Turn a CloneSpec into BUILD UNITS for the accrete-&-stitch pipeline: one SHELL unit (the
+// shared chrome, with a BODY_MARKER where page content mounts) + one PAGE unit per route (its
+// unique body skeleton). Each unit carries a bounded skeleton an agent reproduces as an HTML
+// fragment. Reuses extractSharedShell/pageBody (layout) + treeToSkeleton.
+export function buildUnits(spec, treesById) {
+  const screens = spec.screens || [];
+  const byRoute = new Map();
+  for (const s of screens) {
+    const r = s.route || s.id;
+    if (!byRoute.has(r)) byRoute.set(r, { route: r, screenId: s.id, apiCalls: new Set() });
+    for (const c of s.apiCalls || []) byRoute.get(r).apiCalls.add(c);
+  }
+  const routeTrees = [...byRoute.values()].map((p) => treesById[p.screenId]).filter(Boolean);
+  const shell = extractSharedShell(routeTrees);
+
+  // shell unit: render the rep tree's body children in order, shell regions as skeleton and the
+  // (first) non-shell region replaced by BODY_MARKER (page content mounts there).
+  const rep = routeTrees[0];
+  const units = [];
+  if (rep) units.push({ id: "u-shell", kind: "shell", anchor: 0, skeleton: shellSkeleton(rep, shell), apiCalls: [] });
+
+  for (const p of byRoute.values()) {
+    const tree = treesById[p.screenId];
+    if (!tree) continue;
+    const body = pageBody(tree, shell);
+    const skeleton = body.map((r) => treeToSkeleton(r)).join("\n");
+    units.push({ id: routeId(p.route), kind: "page", route: p.route, anchor: 0, skeleton, apiCalls: [...p.apiCalls] });
+  }
+  return { units, shellRegions: shell.shellRegions.length, routes: byRoute.size };
+}
+
+function shellSkeleton(tree, shell) {
+  const body = tree.tag === "body" ? tree : tree;
+  const lines = [];
+  let mounted = false;
+  for (const r of body.children || []) {
+    if (shell.sharedSignatures.has(nodeSignature(r))) lines.push(treeToSkeleton(r));
+    else if (!mounted) { lines.push(BODY_MARKER); mounted = true; }
+  }
+  if (!mounted) lines.push(BODY_MARKER);
+  return lines.join("\n");
+}
 
 // spec = parsed clonespec.json; treesById = { screenId: tree }. Returns { shell, pages }.
 export function decompose(spec, treesById) {
