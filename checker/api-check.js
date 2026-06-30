@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { buildApiProbePlan } from "../cloner/lib/apiprobe.js";
 import { gradeApiResponses } from "../cloner/lib/apiconform.js";
+import { summarizeRun } from "../cloner/lib/apicoverage.js";
 import { runApiPlan, withFreshTarget } from "../cloner/lib/apirunner.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -82,11 +83,15 @@ async function main() {
 
   const result = gradeApiResponses(suite.steps, candidate);
   const fixTasks = backendFixTasks(result.divergences, suite);
-  const report = { checkedAt: new Date().toISOString(), score: result.score, passed: result.passed, total: result.total, divergences: result.divergences, fixTasks, candidate };
+  // honest framing: the score is never presented without its coverage + a named Tier-3 residue
+  const honest = summarizeRun({ ...suite, steps: candidate }, result.score);
+  const report = { checkedAt: new Date().toISOString(), score: result.score, passed: result.passed, total: result.total, coverage: honest.coverage, tier3: honest.tier3, divergences: result.divergences, fixTasks, candidate };
   await fs.mkdir(path.dirname(args.report), { recursive: true });
   await fs.writeFile(args.report, JSON.stringify(report, null, 2));
 
   console.log(`\nAPI conformance: ${result.passed}/${result.total} checks  →  score ${result.score}`);
+  console.log(`  ${honest.summary}`);
+  if (honest.tier3.length) for (const t of honest.tier3) console.log(`    Tier-3: ${t}`);
   if (result.divergences.length) {
     console.log("Fix-tasks (repair for the next reconstruction):");
     for (const t of fixTasks.slice(0, 25)) console.log(`  • ${t}`);

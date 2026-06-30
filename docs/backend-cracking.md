@@ -161,9 +161,32 @@ themselves *graded steps*, so a faithful replica must implement every discovered
   reference (422)", "This field must be UNIQUE", "Computed field broken: slug: want
   slugify(name)=…, got undefined". A faithful replica → 1.0; an unfaithful one → named repairs.
 
-**Remaining (M2e):** the RealWorld/Conduit FIELD test (a real, uncontrolled app → an honest
-sub-1.0 score over coverage% with a named Tier-3 residue) and the report-line formatting
-(`X% conformant over Y% observed coverage; Tier-3: […]`). The coverage ledger + the
-"don't-claim-what-you-can't-explain" property (timestamps un-claimed) already exist.
+**M2e — honest report + the Tier-3 frontier (DONE).** `apicoverage.summarizeRun` turns a graded
+run into `{ conformance, coverage, tier3, summary }`; `api-check` prints it on every grade, so
+the score is NEVER presented bare. The key property: even a perfect score names its residue —
+the enriched fixture-v2 grade reads **"100% conformant over an observed coverage of 5 endpoints
+/ 5 verified rules; Tier-3 residue: server-derived field `createdAt`; `updatedAt`"** (we
+reproduce the timestamps' shape but honestly flag that their value logic is unconfirmable).
 
-57 unit tests green; M0/M1 self-grades still 1.0; frontend pipeline untouched (fixture 12/12).
+**Field test — realworld.qa.guru (Conduit), a real uncontrolled app.** The raw-HTTP runner
+worked against the live API and recovered its true behavior: `GET /tags`→`{tags}`,
+`GET /articles`→`{articles}`, `GET /articles/<missing>`→404, and **progressive validation
+discovery** on registration (`POST /api/users {}`→422 "username required", then
+`{username}`→422 "email required"). Honest findings: (a) the read surface is recovered
+conformantly; (b) Conduit reports validation errors with the field name in the *message* not the
+key (`{errors:{body:[…]}}`), so per-field rules sit at the Tier-2/3 boundary for key-based
+discovery — named, not faked; (c) write semantics (article CRUD, slug derivation,
+`favoritesCount`, author FK) are Tier-3 on a read-only run — they'd need an authorized throwaway
+account + mutations. The headline is exactly the honest framing M2 set out to deliver: **high
+conformance over partial coverage on a write-heavy app, with a large Tier-3 residue NAMED.**
+
+### M2 verdict
+Backend cracking now works on a backend with GENUINE hidden logic. Against the controlled
+`fixture-v2`, active probing recovered — from the outside, no source — required fields, the
+status enum, the `companyId` FK, the HIDDEN email-uniqueness rule, and the computed
+`slug=slugify(name)` (100% recall), and a replica reconstructed from only that observation
+scored 47/47=1.0; the negative control proves the grade has teeth. Against the live Conduit API,
+the same machinery recovers the read surface + validation behavior and honestly names the Tier-3
+write residue. The score is always contextualized by coverage, and what we can't crack is named.
+
+59 unit tests green; M0/M1 self-grades still 1.0; frontend pipeline untouched (fixture 12/12).

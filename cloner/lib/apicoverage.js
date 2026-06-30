@@ -20,6 +20,44 @@ export const TRANSFORMS = {
   trim: (s) => String(s).trim(),
 };
 
+// The honest run summary: a conformance score over its COVERAGE, with a NAMED Tier-3 residue —
+// the surface we could not observe or reproduce. The score is never presented bare.
+export function summarizeRun(suite, conformance) {
+  const steps = suite.steps || [];
+  const d = suite.discovered || { required: [], optional: [], enums: {}, foreignKeys: [], unique: [] };
+  const invariants = suite.invariants || [];
+  const mutationsExercised = steps.some((s) => s.mutates);
+
+  const coverage = {
+    endpointsProbed: new Set(steps.map((s) => `${s.method} ${(s.path || "").split("?")[0].replace(/\/\d+(\/|$)/g, "/:id$1")}`)).size,
+    requiredFields: d.required.length,
+    optionalFields: d.optional.length,
+    enumsMapped: Object.keys(d.enums || {}).length,
+    foreignKeys: (d.foreignKeys || []).length,
+    uniqueRules: (d.unique || []).length,
+    invariantsVerified: invariants.length,
+    mutationsExercised,
+  };
+
+  // Tier-3: what we KNOW we didn't crack.
+  const tier3 = [];
+  if (!mutationsExercised) tier3.push("write semantics (create/update/delete) — not probed (read-only run)");
+  // output fields present on a create that we could NOT explain as a function of inputs (timestamps, opaque ids)
+  const computedFields = new Set(invariants.filter((i) => i.kind === "computed-field").map((i) => i.field));
+  const create = steps.find((s) => /create-valid/.test(s.name) && s.response && s.response.body && typeof s.response.body === "object");
+  if (create) {
+    const inKeys = new Set(Object.keys((create.request && create.request.body) || {}));
+    for (const f of Object.keys(create.response.body)) {
+      if (f === "id" || inKeys.has(f) || computedFields.has(f)) continue;
+      tier3.push(`server-derived field \`${f}\` — value not confirmable from inputs (e.g. a timestamp/opaque id)`);
+    }
+  }
+  if (steps.some((s) => s.response && (s.response.status === 401 || s.response.status === 403))) tier3.push("auth-gated operations observed but their authorization rule is not reproduced");
+
+  const summary = `${Math.round(conformance * 100)}% conformant over an observed coverage of ${coverage.endpointsProbed} endpoints / ${coverage.requiredFields + coverage.enumsMapped + coverage.foreignKeys + coverage.uniqueRules} verified rules; Tier-3 residue: ${tier3.length ? tier3.map((t) => t.split(" —")[0].split(" (")[0]).join("; ") : "(none observed)"}`;
+  return { conformance, coverage, tier3, summary };
+}
+
 // Detect server-DERIVED output fields (not in the input, a deterministic function of an input).
 // Returns [{ field, from, transform }]. Fields we can't explain (timestamps, server ids) are
 // deliberately NOT reported — they stay Tier-3 (named later, never faked).
