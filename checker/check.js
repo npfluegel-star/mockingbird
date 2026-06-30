@@ -16,6 +16,7 @@ import { runProbe } from "../cloner/lib/recorder.js";
 import { runProbeIsolated, orderProbes } from "../cloner/lib/target.js";
 import { stripAdNodes } from "../cloner/lib/styles.js";
 import { structuralDiff, visualDiff, behavioralDiff, styleTokenDiff, regionVisualDiff } from "./lib/diff.js";
+import { gradeCrossPage } from "./lib/crosspage.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -77,6 +78,7 @@ async function main() {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 1 });
   const probeReports = [];
+  const pageByRoute = new Map(); // route -> { goldenTree, cloneTree } (one per route, for cross-page)
   try {
     for (const probe of orderProbes(suite.probes)) {
       // 1. capture the clone for this probe (mutating probes get a fresh, isolated target)
@@ -104,6 +106,9 @@ async function main() {
       // never reproduces) don't floor structural or pollute the style-token comparison
       const goldenTree = stripAdNodes(goldenTreeRaw);
       const cloneTree = stripAdNodes(cloneTreeRaw);
+      // retain one (golden, clone) tree pair per ROUTE for the cross-page consistency grade
+      const route = (probe.steps.find((s) => s.action === "goto") || {}).path || probe.id;
+      if (!pageByRoute.has(route)) pageByRoute.set(route, { goldenTree, cloneTree });
       const structural = structuralDiff(goldenTree, cloneTree, args.structuralThreshold);
       const styleToken = styleTokenDiff(goldenTree, cloneTree);
       const visual = visualDiff(path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), args.visualTolerance);
@@ -154,6 +159,24 @@ async function main() {
   }
   const failedToRun = probeReports.filter((r) => r.error).map((r) => r.id);
 
+  // cross-page consistency: the shared shell (header/nav/footer) must be structurally identical
+  // on every route — an invariant the per-route loop above can't see. Only meaningful multi-page.
+  let crossPage = null;
+  const pages = [...pageByRoute.entries()];
+  if (pages.length >= 2) {
+    crossPage = gradeCrossPage(pages.map(([, p]) => p.goldenTree), pages.map(([, p]) => p.cloneTree), { routes: pages.map(([r]) => r) });
+    if (!crossPage.pass) {
+      fixTasks.push({
+        probe: "<cross-page>", screen: "shared shell", route: null,
+        instructions: crossPage.failures.map((f) =>
+          f.kind === "shell-inconsistent"
+            ? `Shared ${f.role} must be STRUCTURALLY IDENTICAL on every route (present on only ${f.presentOn}/${f.of} clone routes) — build it once as a shared layout, not per-page.`
+            : `Route coverage: only ${f.screens}/${f.routes} discovered routes have a clone screen.`),
+      });
+    }
+    console.log(`  cross-page: ${crossPage.pass ? "✓" : "✗"} shell identical across ${pages.length} routes (${crossPage.shellRegions} shared region(s))`);
+  }
+
   const report = {
     target: suite.target,
     cloneBase: baseURL,
@@ -164,6 +187,7 @@ async function main() {
       probes: { total: probeReports.length, ranAndGraded: probeReports.length - failedToRun.length, failedToRun },
     },
     probes: probeReports,
+    crossPage,
     fixTasks,
   };
   await fs.mkdir(path.dirname(args.report), { recursive: true });

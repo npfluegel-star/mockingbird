@@ -9,7 +9,9 @@
 // ids are ignored — two headers with the same structure + classes match even if text differs.
 export function nodeSignature(node) {
   if (!node) return "";
-  const sel = node.selector || "";
+  // works on both tree formats: pruned trees carry a `.selector`; raw capture trees carry a
+  // `classes` array — derive the same class-based identity from either.
+  const sel = node.selector || (node.classes && node.classes.length ? "." + [...node.classes].sort().join(".") : "");
   const kids = (node.children || []).map(nodeSignature).join(",");
   return `${node.tag || "?"}${sel}(${kids})`;
 }
