@@ -91,3 +91,28 @@ named divergences are exactly the un-observable surface. The number is honest by
 
 The frontend page pipeline is unaffected (fixture still 12/12 clean on the gradeable layers);
 49 unit tests green.
+
+## M1 result (2026-06-30) — PROVEN on a LIVE public API (jsonplaceholder)
+
+Ran the same loop against `jsonplaceholder.typicode.com/posts` — a real, public, json-server
+"fake" API (a canonical safe sandbox: writes are no-ops, nothing is harmed). The crack
+recovered its TRUE behavior, quirks included:
+- `GET /posts`/`?userId=` → 200 arrays; `GET /posts/:id` → 200 or 404.
+- `POST /posts` → 201 with the fixed fake id **101** — but **`GET /posts/101` → 404** (writes
+  never persist). Invalid `{}` body → **201** (no validation). Malformed body → **500**.
+  `PUT` on a non-existent id → **500**.
+- `inferInvariants` honestly asserted only **fresh-id + delete-then-notfound** — NOT
+  `readback-persists` (the API doesn't persist) and NOT `invalid-rejected` (it doesn't
+  validate), because the golden itself doesn't exhibit those. (This gating was the M1 flywheel
+  fix the live API surfaced.)
+- A fresh agent built a 135-line mock from the contract + suite alone, reproducing the quirks
+  (non-persistence, no validation, 500-on-edge). `api-check` → **24/24 = score 1.0.**
+
+**The honest punchline.** Conformance is to OBSERVED behavior, not an idealized backend — a
+"better" CRUD replica that *persisted* and *validated* would FAIL against jsonplaceholder. So
+the score isn't "did we build a good backend," it's "did we reproduce the real one," and the
+divergences (none here) would name exactly where a replica deviates from observed truth.
+
+Two backends now cracked from the outside and graded: a real CRUD app (fixture, 1.0) and a
+live public API (jsonplaceholder, 1.0). For a backend whose behavior is triggerable, the
+replica is recoverable AND the grade measures it. 49 unit tests green; frontend untouched.
