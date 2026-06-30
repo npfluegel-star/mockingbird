@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { buildApiProbePlan } from "./lib/apiprobe.js";
 import { inferInvariants } from "./lib/apiconform.js";
+import { analyzeProbeResults } from "./lib/apicoverage.js";
 import { runApiPlan, withFreshTarget } from "./lib/apirunner.js";
 import { authHeadersFromStorageState } from "./lib/authheaders.js";
 
@@ -93,7 +94,8 @@ async function main() {
   }
 
   const invariants = inferInvariants(results);
-  const suite = { spec: path.relative(path.dirname(args.out), args.spec), generatedBy: "api-probe", steps: results, invariants };
+  const { discovered, coverage } = analyzeProbeResults(results);
+  const suite = { spec: path.relative(path.dirname(args.out), args.spec), generatedBy: "api-probe", steps: results, invariants, discovered, coverage };
   const json = JSON.stringify(suite, null, 2);
   await fs.writeFile(args.out, json);
   await fs.writeFile(args.out.replace(/\.json$/, "-manifest.json"), JSON.stringify({ suiteHash: crypto.createHash("sha256").update(json).digest("hex"), note: "verified by api-check before grading" }, null, 2));
@@ -102,6 +104,7 @@ async function main() {
   for (const r of results) codes[r.response.status] = (codes[r.response.status] || 0) + 1;
   console.log(`api-suite -> ${args.out}`);
   console.log(`  steps: ${results.length} | status codes: ${Object.entries(codes).map(([c, n]) => `${c}×${n}`).join(", ")} | invariants: ${invariants.map((i) => i.kind).join(", ") || "(none)"}`);
+  console.log(`  DISCOVERED — required: [${discovered.required.join(", ")}] | enums: ${JSON.stringify(discovered.enums)} | FKs: [${discovered.foreignKeys.join(", ")}] | unique: [${discovered.unique.join(", ")}]`);
 }
 
 main().catch((e) => {

@@ -40,6 +40,7 @@ export async function runApiPlan(baseURL, plan, { throttleMs = 0, authHeaders = 
       request: step.body !== undefined ? { body: step.body } : {},
       response: { status: res.status, contentType: res.contentType, body: res.body },
       ...(step.capture ? { captured: { ...captured } } : {}),
+      ...(step.discover ? { discover: step.discover } : {}),
     });
     if (throttleMs) await new Promise((r) => setTimeout(r, throttleMs));
   }

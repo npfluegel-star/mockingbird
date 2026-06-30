@@ -143,6 +143,40 @@ export function buildApiProbePlan(spec, { allowMutations = true } = {}) {
       }
       steps.push({ name: `${col}:malformed-body`, method: "POST", path: col, body: "}{ not json", mutates: true, expectStatus: 400 });
     }
+
+    // ---- DISCOVERY probes: actively MAP the input contract (move Tier-3 → Tier-1) ----
+    // Each carries a `discover` tag so the result analyzer can read the rule it reveals.
+    if (allowMutations && has("POST", false) && isRest) {
+      const inputNames = inputFieldNames(postEp, entity);
+      // required-vs-optional: POST omitting each field in turn → which produce a 422 naming it
+      for (const f of inputNames) {
+        const b = validBody(inputNames, entity, enums);
+        delete b[f];
+        steps.push({ name: `${col}:discover-required-${f}`, method: "POST", path: col, body: b, mutates: true, discover: { kind: "required", field: f } });
+      }
+      // enum-domain: an out-of-domain value for each enum field → 422 ⇒ the field is constrained
+      for (const f of Object.keys(enums)) {
+        if (!inputNames.includes(f)) continue;
+        const b = validBody(inputNames, entity, enums);
+        b[f] = "__mockingbird_out_of_domain__";
+        steps.push({ name: `${col}:discover-enum-${f}`, method: "POST", path: col, body: b, mutates: true, discover: { kind: "enum", field: f, domain: Object.keys(enums[f]) } });
+      }
+      // foreign key: a bad reference for each *Id field → 422 ⇒ it's an FK constraint
+      for (const f of inputNames) {
+        if (f === "id" || !/(^|_)id$|[a-z]Id$/.test(f)) continue;
+        const b = validBody(inputNames, entity, enums);
+        b[f] = 999999999;
+        steps.push({ name: `${col}:discover-fk-${f}`, method: "POST", path: col, body: b, mutates: true, discover: { kind: "fk", field: f } });
+      }
+      // uniqueness: create a marker, then re-create with the SAME unique-candidate value →
+      // a 2nd-create 422 ⇒ that field is unique (a HIDDEN rule only a duplicate reveals).
+      const uniqField = inputNames.find((n) => /email|slug|username|handle/i.test(n)) || inputNames.find((n) => /name/i.test(n));
+      if (uniqField) {
+        const mk = () => ({ ...validBody(inputNames, entity, enums), [uniqField]: "mockingbird-uniq-probe@example.com".slice(0, /email/i.test(uniqField) ? 99 : 24) });
+        steps.push({ name: `${col}:discover-unique-seed`, method: "POST", path: col, body: mk(), mutates: true, discover: { kind: "unique-seed", field: uniqField } });
+        steps.push({ name: `${col}:discover-unique-dup`, method: "POST", path: col, body: mk(), mutates: true, discover: { kind: "unique", field: uniqField } });
+      }
+    }
   }
   return steps;
 }
