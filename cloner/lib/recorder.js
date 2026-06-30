@@ -123,7 +123,10 @@ async function applyStep(page, baseURL, step) {
       await page.selectOption(step.selector, step.value);
       break;
     case "waitForSelector":
-      await page.waitForSelector(step.selector, { timeout: step.timeout || 5000, state: step.state || "visible" });
+      // generous default — a very large/slow page (e.g. a huge Wikipedia article) can take >5s
+      // to render its wait-target; a timeout here yields an EMPTY capture (0 screens), far worse
+      // than a slightly slower capture.
+      await page.waitForSelector(step.selector, { timeout: step.timeout || 15000, state: step.state || "visible" });
       break;
     case "waitForTimeout":
       await page.waitForTimeout(step.ms || 250);
