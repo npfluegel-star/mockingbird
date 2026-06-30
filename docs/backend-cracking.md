@@ -1,0 +1,70 @@
+# Backend cracking — recovering a conformant backend from the frontend
+
+## Premise (honest scope)
+
+You cannot recover a backend's *source* from the outside. You CAN recover a **behavioral
+replica bounded by observation coverage** — a mock backend that returns the same responses
+for the same requests the real one was observed to handle, and the conformance grade tells
+you exactly how much of the observed surface it reproduces.
+
+Three tiers of recoverability:
+- **Tier 1 — observed (ground truth):** every request the frontend makes + every response.
+  Endpoints, methods, request/response shapes, status codes, validation you can trigger.
+- **Tier 2 — inferable (LLM + observed patterns):** CRUD semantics, id allocation,
+  relationships (FKs in response bodies), filter/sort, validation rules, state transitions.
+- **Tier 3 — unobservable (no method recovers it):** untriggerable business logic (pricing,
+  ranking, permissions), computations whose input space you can't exercise, other-users'
+  data, async/cron/webhooks/payments, server-side enforcement. We are transparent that the
+  replica STUBS these — the suite simply doesn't contain what we couldn't observe.
+
+**The lever is coverage.** Every input we exercise moves behavior from Tier 3 → Tier 1. So
+"cracking the backend" = (a) actively probing the API to widen the observed surface, then
+(b) building a replica that conforms to it, then (c) grading the replica by replay, then
+(d) looping to raise coverage. It is the backend analog of the page-conformance loop.
+
+## Safety
+
+Aggressive probing MUTATES data. It is only run against:
+- our own fixtures, or a target spun up via `--target-cmd` (isolated, reset-per-probe), or
+- a target the user explicitly authorizes.
+Against a live third-party site we stay READ-ONLY + the existing destructive-keyword
+denylist. The probe planner tags every request `mutates:true|false` so the runner can
+enforce this.
+
+## Architecture (mirrors the frontend loop)
+
+```
+recovered API contract + data model
+        │
+  buildApiProbePlan()  → an ORDERED request battery with captured variables:
+        │                 list → create(valid)→capture id → read → update → read
+        │                 → delete → read(404) → create(invalid)→422 → filters
+        ▼
+  api-probe (runner) → replay the plan against the GOLDEN backend (isolated/authorized),
+        │              record request→response pairs = api-suite.json (the backend ORACLE)
+        │              + inferInvariants() (id monotonic, deleted→404, invalid→422, …)
+        ▼
+  agent builds clone/server.js's mock API from the contract + api-suite alone (no source)
+        ▼
+  api-check (grader) → replay the SAME plan against the candidate, compare per step
+        │              (status + response shape + invariants) → score + divergences
+        ▼
+  loop: divergences → refine the mock / add probes to raise coverage
+```
+
+The api-suite is to the backend what the conformance suite is to the frontend: a
+replayable, falsifiable oracle. Whatever the replica gets wrong, the grade names it.
+
+## Build slices
+
+- **M0 (this slice):** pure cores + fixture proof.
+  1. `cloner/lib/apiprobe.js` — `buildApiProbePlan(contract, dataModel)` (pure, tested).
+  2. `cloner/lib/apiconform.js` — `inferInvariants(results)` + `gradeApiResponses(golden,
+     candidate)` (pure, tested).
+  3. `cloner/api-probe.js` — run the plan against a base URL (mutations only on isolated/
+     authorized targets), write `api-suite.json`.
+  4. `checker/api-check.js` — replay the suite against a candidate backend, grade.
+  5. Prove on the fixture: probe → suite → agent builds a mock Contacts API from the
+     contract+suite alone → api-check scores how much backend behavior it reproduced.
+- **M1+:** coverage exploration (edge inputs, sequences, auth states); LLM backend-logic
+  inference; per-collection invariant libraries; wire into the main pipeline + dashboard.
