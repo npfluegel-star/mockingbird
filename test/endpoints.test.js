@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isAppEndpoint } from "../cloner/lib/infer.js";
+import { isAppEndpoint, isDataEndpoint } from "../cloner/lib/infer.js";
 
 test("keeps a site's own REST endpoints", () => {
   assert.equal(isAppEndpoint("/api/contacts"), true);
@@ -36,6 +36,18 @@ test("drops requests to known ad/analytics HOSTS regardless of path", () => {
   assert.equal(isAppEndpoint("/gtm.js", "www.googletagmanager.com"), false);
   // first-party host with a normal path is kept
   assert.equal(isAppEndpoint("/api/things", "myapp.example.com"), true);
+});
+
+test("isDataEndpoint drops framework navigation/RSC prefetches, keeps real data calls", () => {
+  // Next.js RSC route-prefetch: ?_rsc= + text/x-component, no body — a page navigation, not API
+  assert.equal(isDataEndpoint({ url: "/blocks/area-charts?_rsc=9pzfn", contentType: "text/x-component", responseBody: null }), false);
+  assert.equal(isDataEndpoint({ url: "/", contentType: "text/x-component", responseBody: null }), false);
+  // plain document fetches are navigations, not data
+  assert.equal(isDataEndpoint({ url: "/examples/x.html", contentType: "text/html", responseBody: null }), false);
+  // a real JSON API call is kept
+  assert.equal(isDataEndpoint({ url: "/api/contacts", contentType: "application/json", responseBody: { contacts: [] } }), true);
+  // a 422 with a JSON error body is kept
+  assert.equal(isDataEndpoint({ url: "/api/contacts", contentType: "application/json", responseBody: { errors: {} } }), true);
 });
 
 test("still drops assets and the original analytics patterns", () => {

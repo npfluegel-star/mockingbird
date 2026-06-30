@@ -85,6 +85,17 @@ export function isAppEndpoint(urlPath, host) {
   return true;
 }
 
+// Is this captured request a real DATA/API call, vs a framework PAGE navigation/prefetch that
+// a static clone never fires? Next.js (and other RSC frameworks) prefetch route payloads as
+// GET `?_rsc=` / `text/x-component` document responses — counting those floors the behavioral
+// layer with calls no clone reproduces. Keep JSON/data responses; drop document/RSC fetches.
+export function isDataEndpoint(entry) {
+  const ct = (entry && entry.contentType ? String(entry.contentType) : "").toLowerCase();
+  if (/x-component|text\/html|text\/plain/.test(ct)) return false; // page/RSC navigation, not data
+  if (/[?&]_rsc=/.test(entry && entry.url ? entry.url : "")) return false; // Next.js RSC prefetch
+  return true;
+}
+
 // ---- API contract recovery --------------------------------------------------
 
 // Build a per-endpoint contract from all captured network entries.
