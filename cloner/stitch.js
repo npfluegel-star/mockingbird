@@ -39,22 +39,32 @@ function loadUnits() {
   }
   return out;
 }
+const SECTION_MARKER = "<!--SECTIONS-->";
 const units = loadUnits();
 const shell = units.find(function(u){ return u.kind === "shell"; });
-const byRoute = {};
-for (const u of units) if (u.kind === "page" || u.kind === "section") { (byRoute[u.route] = byRoute[u.route] || []).push(u); }
-for (const r in byRoute) byRoute[r].sort(function(a, b){ return (a.anchor || 0) - (b.anchor || 0); });
+const pagesByRoute = {}, secsByRoute = {};
+for (const u of units) {
+  if (u.kind === "page") (pagesByRoute[u.route] = pagesByRoute[u.route] || []).push(u);
+  else if (u.kind === "section") (secsByRoute[u.route] = secsByRoute[u.route] || []).push(u);
+}
+const byAnchor = function(a, b){ return (a.anchor || 0) - (b.anchor || 0); };
+for (const r in pagesByRoute) pagesByRoute[r].sort(byAnchor);
+for (const r in secsByRoute) secsByRoute[r].sort(byAnchor);
 const apis = [];
 for (const u of units) for (const a of (u.api || [])) apis.push(a);
 
 function toRe(t){ return new RegExp("^" + t.replace(/\\./g, "\\\\.").replace(/:\\w+/g, "[^/]+") + "/?$"); }
-const routeKeys = Object.keys(byRoute).sort(function(a, b){ return (a.indexOf(":") >= 0 ? 1 : 0) - (b.indexOf(":") >= 0 ? 1 : 0) || b.length - a.length; });
-function matchRoute(p){ if (byRoute[p]) return p; for (const k of routeKeys) { if (toRe(k).test(p)) return k; } return null; }
+const routeKeys = Object.keys(pagesByRoute).sort(function(a, b){ return (a.indexOf(":") >= 0 ? 1 : 0) - (b.indexOf(":") >= 0 ? 1 : 0) || b.length - a.length; });
+function matchRoute(p){ if (pagesByRoute[p]) return p; for (const k of routeKeys) { if (toRe(k).test(p)) return k; } return null; }
 function matchApi(method, p){ for (const a of apis) { if (a.method === method && toRe(a.path).test(p)) return a; } return null; }
 
 function renderPage(routeKey){
-  const frags = routeKey ? (byRoute[routeKey] || []) : [];
-  const body = frags.map(function(f){ return f.html; }).join("\\n");
+  const pages = routeKey ? (pagesByRoute[routeKey] || []) : [];
+  let body = pages.map(function(f){ return f.html; }).join("\\n");
+  if (body.indexOf(SECTION_MARKER) >= 0) {
+    const secs = (secsByRoute[routeKey] || []).map(function(s){ return s.html; }).join("\\n");
+    body = body.replace(SECTION_MARKER, secs);
+  }
   const inner = shell ? shell.html.replace(BODY_MARKER, body) : body;
   return "<!DOCTYPE html><html><head><meta charset=\\"utf-8\\"><style>\\n" + CSS + "\\n</style></head><body>" + inner + "</body></html>";
 }
@@ -63,7 +73,7 @@ http.createServer(function(req, res){
   let url; try { url = new URL(req.url, "http://localhost:" + PORT); } catch (e) { res.writeHead(400); return res.end(); }
   const api = matchApi(req.method, url.pathname);
   if (api) { try { return api.handler(req, res, url); } catch (e) { res.writeHead(500, { "Content-Type": "application/json" }); return res.end(JSON.stringify({ error: e.message })); } }
-  const rk = matchRoute(url.pathname) || (byRoute["/"] ? "/" : routeKeys[0]) || null;
+  const rk = matchRoute(url.pathname) || (pagesByRoute["/"] ? "/" : routeKeys[0]) || null;
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(renderPage(rk));
 }).listen(PORT, function(){ console.log("stitched clone on http://localhost:" + PORT + " (" + units.length + " units)"); });

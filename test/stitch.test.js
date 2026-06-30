@@ -40,9 +40,11 @@ test("stitch composes shell + per-route fragments + templated routes + api, into
   // shell + two pages (one exact, one templated) + a section + an api handler
   const unit = (name, obj) => fs.writeFile(path.join(dir, "clone", "units", name), "module.exports = " + obj + ";\n");
   await unit("shell.js", `{ id:"u-shell", kind:"shell", html:"<header class=\\"brand\\">BRAND</header>${BODY_MARKER}<footer>FOOT</footer>" }`);
-  await unit("home.js", `{ id:"u-home", kind:"page", route:"/", anchor:0, html:"<main id=\\"home\\">HOME</main>", api:[{ method:"GET", path:"/api/x", handler:(req,res)=>{ res.writeHead(200,{"Content-Type":"application/json"}); res.end(JSON.stringify({ok:true})); } }] }`);
+  // home page is SECTIONED: a wrapper with a SECTIONS marker + two section fragments mount into it
+  await unit("home.js", `{ id:"u-home", kind:"page", route:"/", anchor:0, html:"<main id=\\"home\\"><!--SECTIONS--></main>", api:[{ method:"GET", path:"/api/x", handler:(req,res)=>{ res.writeHead(200,{"Content-Type":"application/json"}); res.end(JSON.stringify({ok:true})); } }] }`);
   await unit("item.js", `{ id:"u-item", kind:"page", route:"/item/:id", anchor:0, html:"<main id=\\"item\\">ITEM</main>" }`);
-  await unit("home-sec.js", `{ id:"u-home-2", kind:"section", route:"/", anchor:1, html:"<section id=\\"more\\">MORE</section>" }`);
+  await unit("home-s0.js", `{ id:"u-home-s0", kind:"section", route:"/", anchor:0, html:"<section id=\\"home\\">HOME</section>" }`);
+  await unit("home-s1.js", `{ id:"u-home-s1", kind:"section", route:"/", anchor:1, html:"<section id=\\"more\\">MORE</section>" }`);
 
   await stitch(dir);
   assert.ok((await fs.readFile(path.join(dir, "clone", "styles.css"), "utf8")).includes(".brand"), "CSS embedded");

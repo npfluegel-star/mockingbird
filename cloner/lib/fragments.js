@@ -15,7 +15,8 @@
 // in anchor order), and serves with the global CSS embedded once. This validator is used by the
 // build loop to reject a malformed fragment before stitching, and by the runtime to skip one.
 
-export const BODY_MARKER = "<!--BODY-->";
+export const BODY_MARKER = "<!--BODY-->";       // shell: where a route's page content mounts
+export const SECTION_MARKER = "<!--SECTIONS-->"; // a sectioned page's wrapper: where its sections mount
 const KINDS = new Set(["shell", "page", "section"]);
 
 export function validateFragment(frag) {

@@ -12,6 +12,11 @@ import path from "node:path";
 import { extractSharedShell, pageBody, nodeSignature } from "./lib/layout.js";
 import { treeToSkeleton } from "./lib/skeleton.js";
 import { BODY_MARKER } from "./lib/fragments.js";
+import { sectionizeRoute } from "./lib/sections.js";
+
+// per-unit skeleton byte budget — a route whose body exceeds this is split into a page wrapper +
+// bounded section units, so no build agent's skeleton exceeds it.
+const MAX_UNIT_BYTES = 40000;
 
 const routeId = (r) => "u-" + (r || "root").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 40) || "u-root";
 
@@ -36,14 +41,30 @@ export function buildUnits(spec, treesById) {
   const units = [];
   if (rep) units.push({ id: "u-shell", kind: "shell", anchor: 0, skeleton: shellSkeleton(rep, shell), apiCalls: [] });
 
+  let sectioned = 0;
   for (const p of byRoute.values()) {
     const tree = treesById[p.screenId];
     if (!tree) continue;
-    const body = pageBody(tree, shell);
-    const skeleton = body.map((r) => treeToSkeleton(r)).join("\n");
-    units.push({ id: routeId(p.route), kind: "page", route: p.route, anchor: 0, skeleton, apiCalls: [...p.apiCalls] });
+    const regions = pageBody(tree, shell);
+    const combined = regions.map((r) => treeToSkeleton(r)).join("\n");
+    const id = routeId(p.route);
+    if (combined.length <= MAX_UNIT_BYTES) {
+      units.push({ id, kind: "page", route: p.route, anchor: 0, skeleton: combined, apiCalls: [...p.apiCalls] });
+      continue;
+    }
+    // INTRA-PAGE: section the largest region; small sibling regions ride in the page wrapper.
+    const main = [...regions].sort((a, b) => treeToSkeleton(b).length - treeToSkeleton(a).length)[0];
+    const r = sectionizeRoute(main, { maxBytes: MAX_UNIT_BYTES });
+    if (r.single) {
+      units.push({ id, kind: "page", route: p.route, anchor: 0, skeleton: combined, apiCalls: [...p.apiCalls] });
+    } else {
+      const others = regions.filter((x) => x !== main).map((x) => treeToSkeleton(x)).join("\n");
+      units.push({ id, kind: "page", route: p.route, anchor: 0, skeleton: (others ? others + "\n" : "") + r.wrapperSkeleton, apiCalls: [...p.apiCalls] });
+      r.sections.forEach((s, i) => units.push({ id: `${id}-s${i}`, kind: "section", route: p.route, anchor: i, skeleton: s.children.map((c) => treeToSkeleton(c)).join("\n") }));
+      sectioned++;
+    }
   }
-  return { units, shellRegions: shell.shellRegions.length, routes: byRoute.size };
+  return { units, shellRegions: shell.shellRegions.length, routes: byRoute.size, sectionedRoutes: sectioned };
 }
 
 function shellSkeleton(tree, shell) {
