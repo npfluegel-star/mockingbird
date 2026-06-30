@@ -8,18 +8,24 @@ import http from "node:http";
 import { request } from "./httpclient.js";
 import { getFreePort } from "./target.js";
 
-// {var} placeholders in a path are filled from previously-captured values.
+// {var} placeholders are filled from previously-captured values (path-encoded).
 const resolvePath = (path, captured) => path.replace(/\{(\w+)\}/g, (m, v) => (captured[v] !== undefined ? encodeURIComponent(captured[v]) : m));
+// header values template {var} too (raw, not URL-encoded) — e.g. `Authorization: Bearer {token}`.
+const resolveStr = (s, captured) => String(s).replace(/\{(\w+)\}/g, (m, v) => (captured[v] !== undefined ? captured[v] : m));
 
-// Run the plan in order against baseURL; return one result per step.
-export async function runApiPlan(baseURL, plan, { throttleMs = 0 } = {}) {
+// Run the plan in order against baseURL; return one result per step. `authHeaders` (a static
+// session — Cookie/Bearer) is sent on every request; per-step `headers` (with {var} templating)
+// layer on top, so an authed flow can capture a login token and reuse it downstream.
+export async function runApiPlan(baseURL, plan, { throttleMs = 0, authHeaders = {} } = {}) {
   const captured = {};
   const results = [];
   for (const step of plan) {
     const path = resolvePath(step.path, captured);
+    const headers = { ...authHeaders };
+    if (step.headers) for (const [k, v] of Object.entries(step.headers)) headers[k] = resolveStr(v, captured);
     let res;
     try {
-      res = await request(baseURL, { method: step.method, path, body: step.body });
+      res = await request(baseURL, { method: step.method, path, body: step.body, headers });
     } catch (e) {
       res = { status: 0, contentType: "", body: { error: String(e.message || e) } };
     }

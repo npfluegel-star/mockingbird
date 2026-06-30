@@ -19,11 +19,15 @@ import crypto from "node:crypto";
 import { buildApiProbePlan } from "./lib/apiprobe.js";
 import { inferInvariants } from "./lib/apiconform.js";
 import { runApiPlan, withFreshTarget } from "./lib/apirunner.js";
+import { authHeadersFromStorageState } from "./lib/authheaders.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// hosts that are explicitly safe to send writes to (designed sandboxes that don't persist).
+const SAFE_SANDBOX = [/(^|\.)jsonplaceholder\.typicode\.com$/i, /(^|\.)reqres\.in$/i, /(^|\.)dummyjson\.com$/i];
+
 function parseArgs(argv) {
-  const a = { spec: path.join(__dirname, "..", "clonespec"), base: null, targetCmd: null, out: null, allowMutations: false };
+  const a = { spec: path.join(__dirname, "..", "clonespec"), base: null, targetCmd: null, out: null, allowMutations: false, auth: null, authorized: false, throttle: 300, maxRequests: 500 };
   for (let i = 2; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--spec") a.spec = argv[++i];
@@ -31,21 +35,51 @@ function parseArgs(argv) {
     else if (k === "--target-cmd") a.targetCmd = argv[++i];
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--allow-mutations") a.allowMutations = true;
+    else if (k === "--auth") a.auth = argv[++i];
+    else if (k === "--authorized") a.authorized = true;
+    else if (k === "--throttle") a.throttle = Number(argv[++i]);
+    else if (k === "--max-requests") a.maxRequests = Number(argv[++i]);
   }
   if (!a.out) a.out = path.join(a.spec, "api-suite.json");
-  // --target-cmd is an isolated throwaway instance → mutations are inherently safe there
+  // --target-cmd is an isolated throwaway instance → mutations are inherently safe there.
   if (a.targetCmd) a.allowMutations = true;
   return a;
+}
+
+// SAFETY: never send writes to a live third-party unless it's an isolated/sandbox/authorized
+// target. Returns the effective allowMutations after enforcing the policy (and warns on downgrade).
+function enforceSafety(a) {
+  if (!a.allowMutations || a.targetCmd) return a.allowMutations; // isolated or already read-only
+  let host = null;
+  try { host = new URL(a.base).hostname; } catch {}
+  const sandbox = host && SAFE_SANDBOX.some((re) => re.test(host));
+  if (sandbox || a.authorized) {
+    console.log(`  mutations ALLOWED against live ${host} (${sandbox ? "known safe sandbox" : "--authorized"})`);
+    return true;
+  }
+  console.warn(`  ⚠ refusing to send writes to live ${host} without --authorized (or a safe sandbox) — DOWNGRADING to read-only.`);
+  return false;
 }
 
 async function main() {
   const args = parseArgs(process.argv);
   const spec = JSON.parse(await fs.readFile(path.join(args.spec, "clonespec.json"), "utf8"));
-  const plan = buildApiProbePlan(spec, { allowMutations: args.allowMutations });
+  const allowMutations = enforceSafety(args);
+  let plan = buildApiProbePlan(spec, { allowMutations });
+  if (plan.length > args.maxRequests) {
+    console.warn(`  capping probe plan ${plan.length} → ${args.maxRequests} (--max-requests budget)`);
+    plan = plan.slice(0, args.maxRequests);
+  }
   const mut = plan.filter((s) => s.mutates).length;
-  console.log(`API probe plan: ${plan.length} steps (${mut} mutating) | mutations ${args.allowMutations ? "ON" : "OFF (read-only)"}`);
+  console.log(`API probe plan: ${plan.length} steps (${mut} mutating) | mutations ${allowMutations ? "ON" : "OFF (read-only)"}`);
 
-  const run = (baseURL) => runApiPlan(baseURL, plan, { throttleMs: args.base && !args.targetCmd ? 200 : 0 });
+  // auth: a pre-acquired session (login.js storageState) → Cookie/Bearer on every request
+  let authHeaders = {};
+  if (args.auth) {
+    authHeaders = authHeadersFromStorageState(JSON.parse(await fs.readFile(args.auth, "utf8")), args.base || undefined);
+    console.log(`  auth: ${Object.keys(authHeaders).join(", ") || "(none extracted)"} from ${args.auth}`);
+  }
+  const run = (baseURL) => runApiPlan(baseURL, plan, { throttleMs: args.base && !args.targetCmd ? args.throttle : 0, authHeaders });
   let results;
   if (args.targetCmd) {
     console.log(`Running full plan against a fresh isolated instance: ${args.targetCmd}`);
