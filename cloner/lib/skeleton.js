@@ -19,6 +19,9 @@ function openTag(node) {
   if (node.role) a.push(`role="${node.role}"`);
   if (node.type) a.push(`type="${node.type}"`);
   if (node.name) a.push(`name="${node.name}"`);
+  // form-control value: a cloned <option>/<input> must carry the real value a behavioral
+  // selectOption/fill probe drives, else the probe times out against the clone.
+  if (node.value) a.push(`value="${String(node.value).replace(/"/g, "&quot;")}"`);
   if (node.href) a.push(`href="${node.href === "#" ? "#" : "{{href}}"}"`);
   // validation wiring (surfaces the exact error element + field mapping to the builder)
   if (node.dataError) a.push(`data-error="${node.dataError}"`);
@@ -55,7 +58,9 @@ function normClass(c, families) {
 // shallow signature (tag + NORMALIZED class shape) — identity of a single element
 function sig(node, families) {
   const cls = [...new Set(classesOf(node).map((c) => normClass(c, families)))].sort();
-  return node.tag + "|" + cls.join(".");
+  // a form-control VALUE is load-bearing identity (distinct <option value>s a probe drives) —
+  // fold it into the signature so distinct-value controls don't collapse into one representative.
+  return node.tag + "|" + cls.join(".") + (node.value ? "|v=" + node.value : "");
 }
 // DEEP structural signature (tag + classes, recursively, ignoring text) — two nodes share it
 // only if their whole subtrees have the same shape. Collapsing repeats must use THIS, not the

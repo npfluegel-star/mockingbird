@@ -320,6 +320,9 @@ export function pruneTree(node) {
   if (node.role) out.role = node.role;
   if (node.type) out.type = node.type;
   if (node.name) out.name = node.name;
+  // form-control value (option values, submit/button labels) so behavioral selectOption/fill
+  // probes can drive the cloned control — survives pruning into the skeleton.
+  if (node.value) out.value = node.value;
   if (node.href) out.href = node.href;
   // validation wiring: the error element's target field + the form's novalidate flag must
   // survive pruning so the skeleton shows `<div class="error" data-error="name">` and the

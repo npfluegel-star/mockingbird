@@ -34,6 +34,15 @@ function buildDomTreeInPage(styleProps) {
       type: el.getAttribute("type") || null,
       href: el.getAttribute("href") || null,
       name: el.getAttribute("name") || null,
+      // form-control VALUE so a cloned <select>/<option> carries the real option values a
+      // behavioral selectOption-by-value probe drives (else the probe times out). Limited to
+      // option values + submit/button labels — never text-input content (IP hygiene).
+      value:
+        el.tagName === "OPTION"
+          ? el.getAttribute("value") ?? ((el.textContent || "").trim() || null)
+          : el.tagName === "INPUT" && /^(submit|button)$/i.test(el.type || "")
+            ? el.getAttribute("value") || null
+            : null,
       // validation/error wiring: which field an error element targets, the invalid flag,
       // and whether a form opts out of client-side validation (submits to the server). These
       // pin the 422 render flow that otherwise makes the validation probes capture-fail.
