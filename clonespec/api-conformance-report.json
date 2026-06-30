@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-06-30T15:54:55.703Z",
+  "checkedAt": "2026-06-30T15:56:34.277Z",
   "score": 1,
   "passed": 28,
   "total": 28,
@@ -135,8 +135,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:54:55.699Z",
-          "updatedAt": "2026-06-30T15:54:55.699Z"
+          "createdAt": "2026-06-30T15:56:34.271Z",
+          "updatedAt": "2026-06-30T15:56:34.271Z"
         }
       },
       "captured": {
@@ -159,8 +159,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:54:55.699Z",
-          "updatedAt": "2026-06-30T15:54:55.699Z"
+          "createdAt": "2026-06-30T15:56:34.271Z",
+          "updatedAt": "2026-06-30T15:56:34.271Z"
         }
       }
     },
@@ -188,8 +188,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:54:55.699Z",
-          "updatedAt": "2026-06-30T15:54:55.700Z"
+          "createdAt": "2026-06-30T15:56:34.271Z",
+          "updatedAt": "2026-06-30T15:56:34.272Z"
         }
       }
     },
@@ -209,8 +209,8 @@
           "company": "probe-company",
           "status": "Active",
           "notes": "probe-notes",
-          "createdAt": "2026-06-30T15:54:55.699Z",
-          "updatedAt": "2026-06-30T15:54:55.700Z"
+          "createdAt": "2026-06-30T15:56:34.271Z",
+          "updatedAt": "2026-06-30T15:56:34.272Z"
         }
       }
     },
