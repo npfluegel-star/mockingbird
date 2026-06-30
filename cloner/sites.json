@@ -1,0 +1,13 @@
+{
+  "_comment": "Difficulty-tiered clone targets. All are public, stable, purpose-built demo/sandbox sites that are safe to crawl READ-ONLY. T1 static → T2 content/catalog → T3 SPA dashboard → T4 complex app. budgetSec caps per-site compute.",
+  "sites": [
+    { "name": "example-com", "base": "https://example.com", "tier": "T1", "seed": "/", "maxStates": 3, "throttle": 300, "budgetSec": 120 },
+
+    { "name": "books-toscrape", "base": "https://books.toscrape.com", "tier": "T2", "seed": "/", "maxStates": 6, "throttle": 400, "budgetSec": 240 },
+    { "name": "quotes-toscrape", "base": "https://quotes.toscrape.com", "tier": "T2", "seed": "/", "maxStates": 6, "throttle": 400, "budgetSec": 240 },
+    { "name": "the-internet", "base": "https://the-internet.herokuapp.com", "tier": "T2", "seed": "/", "maxStates": 8, "throttle": 400, "budgetSec": 300 },
+
+    { "name": "realworld-conduit", "base": "https://realworld.qa.guru", "tier": "T3", "seed": "/", "maxStates": 6, "throttle": 400, "clickNav": true, "budgetSec": 360 },
+    { "name": "todomvc-react", "base": "https://todomvc.com/examples/react/dist/", "tier": "T3", "seed": "/", "maxStates": 4, "throttle": 400, "clickNav": true, "budgetSec": 300 }
+  ]
+}
