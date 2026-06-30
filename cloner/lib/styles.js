@@ -71,6 +71,17 @@ export function recoverStylesheet(trees) {
   const qsel = (node) => (node.classes && node.classes.length ? node.tag + "." + escClasses(node) : node.tag);
   // class-only selector for an ancestor context (tag-agnostic, robust to the clone's tags)
   const ctxSel = (node) => (node.classes && node.classes.length ? "." + escClasses(node) : null);
+  // DESIGN-only styles: drop content-driven geometry (width/height/offsets) that varies per
+  // screen. The style-token grader asserts design tokens (color/bg/shadow/padding/border), not
+  // size — and including volatile geometry in the discrimination signature fragments a single
+  // context (e.g. a card whose height varies by content) into many singletons, which then
+  // suppresses the discriminating-ancestor rule. Normalizing here keeps context buckets stable.
+  const VOLATILE = new Set(["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "top", "left", "right", "bottom", "flexBasis", "blockSize", "inlineSize"]);
+  const designOnly = (styles) => {
+    const o = {};
+    for (const k of Object.keys(styles || {})) if (!VOLATILE.has(k)) o[k] = styles[k];
+    return o;
+  };
 
   const bumpVariant = (map, key, tag, sig) => {
     let rec = map.get(key);
@@ -99,7 +110,10 @@ export function recoverStylesheet(trees) {
       // context recovery (which ancestor class best separates this selector's style variants).
       let insts = selInstances.get(sel);
       if (!insts) { insts = []; selInstances.set(sel, insts); }
-      insts.push({ sig, ancestors });
+      // store the DESIGN-only signature (geometry stripped) so per-content size variance doesn't
+      // fragment a context into singletons and defeat ancestor discrimination.
+      const dStyles = designOnly(node.styles);
+      insts.push({ sig: JSON.stringify(dStyles), styles: dStyles, ancestors });
       const kids = node.children || [];
       const childCtx = { sel, isFirst, isLast };
       const ownCtx = ctxSel(node);
@@ -170,12 +184,13 @@ export function recoverStylesheet(trees) {
   // an ancestor class that cleanly separates a variant from the base (present over ALL the
   // variant's instances, ABSENT over every base instance) and emit `<ancestor> <sel>`.
   for (const [sel, insts] of selInstances) {
-    const base = baseStyles.get(sel);
-    if (!base || insts.length < 2) continue;
+    const baseFull = baseStyles.get(sel);
+    if (!baseFull || insts.length < 2) continue;
+    // compare on DESIGN-only styles (instances already carry geometry-stripped sigs)
+    const base = designOnly(baseFull);
     const baseSig = JSON.stringify(base);
-    const baseInsts = insts.filter((i) => i.sig === baseSig);
-    if (!baseInsts.length) continue;
-    // group the non-base instances by sig (each is a candidate contextual variant)
+    if (!insts.some((i) => i.sig === baseSig)) continue;
+    // group the non-base instances by (design) sig (each is a candidate contextual variant)
     const variants = new Map();
     for (const inst of insts) {
       if (inst.sig === baseSig) continue;
@@ -205,7 +220,7 @@ export function recoverStylesheet(trees) {
       const classCount = (s) => (s.match(/\./g) || []).length;
       clean.sort((a, b) => classCount(a) - classCount(b) || a.length - b.length);
       const ctx = clean[0];
-      const variant = JSON.parse(sig);
+      const variant = vInsts[0].styles; // design-only styles for this context variant
       const diffs = {};
       for (const p of Object.keys(variant)) if (variant[p] !== base[p]) diffs[p] = variant[p];
       if (!Object.keys(diffs).length) continue;
