@@ -111,7 +111,10 @@ function attachNetworkCollector(page) {
 async function applyStep(page, baseURL, step) {
   switch (step.action) {
     case "goto":
-      await page.goto(baseURL + (step.path || "/"), { waitUntil: "networkidle" });
+      // domcontentloaded (fast + reliable) — NOT networkidle, which hangs forever on sites with
+      // persistent network activity (analytics, web fonts, long-poll). networkidle is then
+      // best-effort below + settleContent catches SPA data fetches.
+      await page.goto(baseURL + (step.path || "/"), { waitUntil: "domcontentloaded", timeout: 30000 });
       break;
     case "click":
       await page.click(step.selector);
@@ -213,7 +216,7 @@ export async function runProbe(context, baseURL, probe, outDir, opts = {}) {
       if (opts.throttleMs) await page.waitForTimeout(opts.throttleMs);
     }
     // let any final XHR settle, then wait for async-loaded content to stabilize
-    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
     if (opts.scroll) await scrollToLoad(page); // trigger lazy/infinite-scroll loading
     await settleContent(page, { stableMs: opts.settleStableMs, timeoutMs: opts.settleTimeoutMs });
 

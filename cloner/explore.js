@@ -146,8 +146,8 @@ function pageStateInPage() {
 
 async function gotoPath(page, base, p) {
   const url = base.replace(/\/$/, "") + (p.startsWith("#") ? "/" + p : p);
-  await page.goto(url, { waitUntil: "networkidle" }).catch(() => {});
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
   await settleContent(page); // wait for async-loaded content (SPAs fetch after networkidle)
   if (scrollMode) await scrollToLoad(page); // trigger lazy/infinite-scroll loading
 }
@@ -437,7 +437,7 @@ async function probeClick(browser, context, base, fromPath, selector, authPath, 
     // real navigations change the URL near-instantly; a short wait avoids burning seconds
     // on modal/no-op clicks (×budget that was the demoblaze timeout).
     await page.waitForFunction((u) => location.href !== u, before, { timeout: 1200 }).catch(() => {});
-    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
     const after = page.url();
     if (after === before) {
       // no URL change — detect a non-URL STATE change (a modal/dialog opening)

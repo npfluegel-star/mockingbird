@@ -61,7 +61,7 @@ async function main() {
     const gotoStep = first?.steps.find((s) => s.action === "goto");
     const probePath = gotoStep ? (gotoStep.path.startsWith("#") ? "/" + gotoStep.path : gotoStep.path) : "/";
     const checkPage = await context.newPage();
-    await checkPage.goto(baseURL + probePath, { waitUntil: "networkidle" }).catch(() => {});
+    await checkPage.goto(baseURL + probePath, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {});
     const loggedOut = await checkPage.evaluate(() => !!document.querySelector("input[type=password]")).catch(() => false);
     await checkPage.close();
     if (loggedOut) {
