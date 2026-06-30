@@ -61,10 +61,13 @@ function matchApi(method, p){ for (const a of apis) { if (a.method === method &&
 function renderPage(routeKey){
   const pages = routeKey ? (pagesByRoute[routeKey] || []) : [];
   let body = pages.map(function(f){ return f.html; }).join("\\n");
-  if (body.indexOf(SECTION_MARKER) >= 0) {
-    const secs = (secsByRoute[routeKey] || []).map(function(s){ return s.html; }).join("\\n");
-    body = body.replace(SECTION_MARKER, secs);
-  }
+  const secs = secsByRoute[routeKey] || [];
+  // numbered markers: <!--SECTION:n--> is filled by the section with anchor n (recursive partition)
+  const byAnchor = {};
+  for (const s of secs) byAnchor[s.anchor || 0] = s.html;
+  body = body.replace(/<!--SECTION:(\\d+)-->/g, function(_, n){ return byAnchor[Number(n)] || ""; });
+  // legacy single marker: all sections concatenated in anchor order
+  if (body.indexOf(SECTION_MARKER) >= 0) body = body.replace(SECTION_MARKER, secs.map(function(s){ return s.html; }).join("\\n"));
   const inner = shell ? shell.html.replace(BODY_MARKER, body) : body;
   return "<!DOCTYPE html><html><head><meta charset=\\"utf-8\\"><style>\\n" + CSS + "\\n</style></head><body>" + inner + "</body></html>";
 }

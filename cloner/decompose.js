@@ -60,7 +60,7 @@ export function buildUnits(spec, treesById) {
     } else {
       const others = regions.filter((x) => x !== main).map((x) => treeToSkeleton(x)).join("\n");
       units.push({ id, kind: "page", route: p.route, anchor: 0, skeleton: (others ? others + "\n" : "") + r.wrapperSkeleton, apiCalls: [...p.apiCalls] });
-      r.sections.forEach((s, i) => units.push({ id: `${id}-s${i}`, kind: "section", route: p.route, anchor: i, skeleton: s.children.map((c) => treeToSkeleton(c)).join("\n") }));
+      r.sections.forEach((s) => units.push({ id: `${id}-s${s.anchor}`, kind: "section", route: p.route, anchor: s.anchor, skeleton: s.skeleton }));
       sectioned++;
     }
   }

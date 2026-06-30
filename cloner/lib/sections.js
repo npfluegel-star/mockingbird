@@ -64,20 +64,52 @@ export function wrapperWithMount(region, path) {
   return treeToSkeleton(clone).replace(/<__sections__[^>]*>\s*<\/__sections__>/g, SECTION_MARKER);
 }
 
+// open/close tag skeleton for a node (its own tag + attrs, no children).
+function openClose(node) {
+  const one = treeToSkeleton({ ...node, children: [] }).replace(/^\s+/, "");
+  const m = one.match(/^(<[^>]+>)(<\/[^>]+>)$/);
+  return m ? { open: m[1], close: m[2] } : { open: one, close: "" }; // void element → no close
+}
+
+// RECURSIVE tree partition — the general sectioner for arbitrarily deep/uneven pages. Walk the
+// tree replacing bounded child-groups with numbered `<!--SECTION:n-->` markers; an oversized
+// single child is RECURSED INTO (its structure stays in the wrapper, its own children sectioned),
+// so every emitted unit — the wrapper AND each section — is ≤ maxBytes regardless of nesting.
+export function partitionTree(root, { maxBytes = 40000 } = {}) {
+  const sections = [];
+  function cut(node) {
+    const kids = node.children || [];
+    if (!kids.length) return treeToSkeleton(node);
+    const { open, close } = openClose(node);
+    const parts = [];
+    let group = [], gb = 0;
+    const flush = () => {
+      if (!group.length) return;
+      if (group.length === 1 && skelLen(group[0]) > maxBytes && (group[0].children || []).length) {
+        parts.push(cut(group[0])); // recurse into the one oversized child
+      } else {
+        const n = sections.length;
+        sections.push({ anchor: n, skeleton: group.map((c) => treeToSkeleton(c)).join("\n") });
+        parts.push(`<!--SECTION:${n}-->`);
+      }
+      group = []; gb = 0;
+    };
+    for (const k of kids) {
+      const kb = skelLen(k);
+      if (group.length && gb + kb > maxBytes) flush();
+      group.push(k); gb += kb;
+    }
+    flush();
+    return `${open}\n${parts.join("\n")}\n${close}`;
+  }
+  return { wrapper: cut(root), sections };
+}
+
 // Top-level: section ONE route body region if it exceeds the budget, else return it whole.
-//   returns { single: region }  OR  { wrapperSkeleton, sections:[{anchor, children}] }
+//   returns { single: region }  OR  { wrapperSkeleton, sections:[{anchor, skeleton}] }
 export function sectionizeRoute(region, { maxBytes = 40000 } = {}) {
   if (skelLen(region) <= maxBytes) return { single: region };
-  const { container, path } = findContentContainer(region);
-  let sections = sectionize(container, { maxBytes });
-  let mountPath = path;
-  // if descending to the main-content container doesn't split it (the bulk is in sibling chrome
-  // like a language-links dropdown), fall back to sectioning the region's OWN children so content
-  // and chrome land in separate bounded units.
-  if (sections.length <= 1) {
-    sections = sectionize(region, { maxBytes });
-    mountPath = [];
-  }
+  const { wrapper, sections } = partitionTree(region, { maxBytes });
   if (sections.length <= 1) return { single: region };
-  return { wrapperSkeleton: wrapperWithMount(region, mountPath), sections };
+  return { wrapperSkeleton: wrapper, sections };
 }

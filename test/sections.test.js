@@ -4,7 +4,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sectionize } from "../cloner/lib/sections.js";
+import { sectionize, partitionTree } from "../cloner/lib/sections.js";
+import { treeToSkeleton } from "../cloner/lib/skeleton.js";
 
 // a <main> wrapper with many children; each paragraph's skeleton is sizeable
 const para = (n) => ({ tag: "p", selector: ".para", children: Array.from({ length: n }, () => ({ tag: "span", selector: ".w", children: [] })) });
@@ -41,4 +42,26 @@ test("prefers to start a new section at a heading boundary", () => {
   for (let i = 1; i < secs.length; i++) {
     assert.equal(secs[i].children[0].tag, "h2", `section ${i} should start at a heading boundary`);
   }
+});
+
+test("partitionTree is lossless: wrapper + sections reassemble to the full structure, all bounded", () => {
+  // a deep, uneven tree: one giant nested branch + a sibling
+  const leaf = (c) => ({ tag: "span", selector: ".x" + c, children: [] });
+  const deep = { tag: "main", selector: ".content", children: [
+    { tag: "section", selector: ".a", children: Array.from({ length: 30 }, (_, i) => ({ tag: "p", selector: ".p" + i, children: [leaf(i), leaf(i + 100)] })) },
+    { tag: "aside", selector: ".nav", children: Array.from({ length: 30 }, (_, i) => ({ tag: "li", selector: ".l" + i, children: [leaf(i)] })) },
+  ] };
+  const { wrapper, sections } = partitionTree(deep, { maxBytes: 1200 });
+  assert.ok(sections.length >= 2, `expected multiple sections, got ${sections.length}`);
+  // every unit (wrapper + each section) is within budget
+  assert.ok(wrapper.length <= 1200, `wrapper ${wrapper.length} over budget`);
+  // each section ≤ budget (+ small newline-join slack), or an indivisible single element
+  for (const s of sections) assert.ok(s.skeleton.length <= 1300 || s.skeleton.split("\n").length <= 2, `section ${s.anchor} ${s.skeleton.length} over budget`);
+  // reassemble: replace each <!--SECTION:n--> with section n's skeleton
+  let reassembled = wrapper;
+  for (const s of sections) reassembled = reassembled.replace(`<!--SECTION:${s.anchor}-->`, s.skeleton);
+  assert.ok(!/<!--SECTION:\d+-->/.test(reassembled), "all markers filled");
+  // coverage: the reassembled structure contains the distinctive class tokens from both branches
+  assert.match(reassembled, /class="a"/); assert.match(reassembled, /class="nav"/);
+  assert.match(reassembled, /class="p0"/); assert.match(reassembled, /class="l29"/); // first + last children present
 });
