@@ -117,6 +117,19 @@ async function main() {
 
       // 3. emit-spec  4. oneshot
       rec.stages.push(await run("node", ["cloner/emit-spec.js", "--capture", path.join(SD, "captures", "original"), "--out", path.join(SD, "clonespec")], { label: "emit-spec", timeoutSec: left() }));
+
+      // fail fast: an empty capture (bad URL, blocked site, render timeout) yields a 0-screen
+      // spec — don't waste a build agent on a vacuous brief.
+      try {
+        const cs = JSON.parse(await fs.readFile(path.join(SD, "clonespec", "clonespec.json"), "utf8"));
+        if (!(cs.screens || []).length) {
+          rec.status = "capture-failed";
+          await writeRecord(SD, rec);
+          console.error(`\n✗ capture produced 0 screens — aborting before build (check the URL / site reachability / render wait). See ${path.join(SD, "captures", "original", "index.json")}.`);
+          return;
+        }
+      } catch { /* spec unreadable — let oneshot surface it */ }
+
       rec.stages.push(await run("node", ["cloner/oneshot.js", "--spec", path.join(SD, "clonespec"), "--out", path.join(SD, "clonespec", "ONESHOT.md")], { label: "oneshot", timeoutSec: left() }));
 
       // 5. BUILD
