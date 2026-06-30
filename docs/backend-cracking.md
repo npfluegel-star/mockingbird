@@ -116,3 +116,33 @@ divergences (none here) would name exactly where a replica deviates from observe
 Two backends now cracked from the outside and graded: a real CRUD app (fixture, 1.0) and a
 live public API (jsonplaceholder, 1.0). For a backend whose behavior is triggerable, the
 replica is recoverable AND the grade measures it. 49 unit tests green; frontend untouched.
+
+## M2 — ACTIVE reconstruction of a real app's backend (in progress)
+
+M0/M1 were *passive* (replay what the frontend fired). M2 makes it *active*: discover the
+surface, hypothesize the rules, verify each with a targeted probe, reconstruct, grade with an
+explicit coverage + Tier-3 frontier. Built against a controlled ground-truth target so recall
+is measurable. (Plan: `~/.claude/plans/eager-squishing-raven.md`.)
+
+**Controlled target `fixture-v2/`** — a Contacts+Companies API with KNOWN logic: a `companyId`
+FK (bad ref→422), a computed `slug=slugify(name)`, an auth gate (`POST /api/login`→token gates
+`GET /api/admin/contacts`), and a HIDDEN email-uniqueness rule (dup→422, only a duplicate
+reveals it).
+
+**M2a — auth + safe probing (DONE).** `cloner/lib/authheaders.js` turns a Playwright
+storageState into Cookie/Bearer headers; `apirunner` carries static auth + templates `{var}` in
+per-step headers, so an in-band login can capture a token and reuse it. Proven on fixture-v2's
+gate: 401 → login → `Authorization: Bearer {token}` → 200. Safety: live writes are read-only by
+default, allowed only against isolated/sandbox/`--authorized` targets, throttled + budgeted.
+
+**M2b — active discovery (DONE, 100% recall).** New DISCOVERY probe kinds (required-omit,
+enum-out-of-domain, FK bad-ref, uniqueness seed+dup) + `apicoverage.analyzeProbeResults` read
+the results into the input contract. **Probing fixture-v2 with no source recovered its ENTIRE
+validation domain exactly**: required=`[name,email]`, `status∈{Active,Lead,Archived}`,
+FK=`[companyId]`, and the **HIDDEN** `unique=[email]` rule — the Tier-3→Tier-1 move in action.
+
+**Remaining:** M2c (computed-field detection — vary inputs, correlate outputs, e.g. recover
+`slug=slugify(name)`; FK already discovered by probing), M2d (the LLM hypothesis→verify loop +
+backend `fixTaskFor` + lightweight in-repo iterate driver), M2e (honest report: score over
+coverage% with a named Tier-3 residue, then the RealWorld/Conduit field test). 55 unit tests
+green; M0/M1 self-grades still 1.0; frontend pipeline untouched (fixture 12/12).
