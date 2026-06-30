@@ -61,8 +61,19 @@ async function stitchGrade(SD, port) {
   const code = await sh("bash", [path.join(ROOT, "scripts", "site-conform.sh"), String(port)], { SITE_DIR: SD });
   try {
     const rep = JSON.parse(await fs.readFile(path.join(SD, "clonespec", "conformance-report.json"), "utf8"));
-    const failed = rep.coverage?.probes?.failedToRun || [];
-    console.log(`grade: ${rep.summary.passed}/${rep.summary.total} probes | failedToRun: ${failed.length ? failed.join(", ") : "(none — all routes covered)"}`);
+    const failedToRun = rep.coverage?.probes?.failedToRun || [];
+    console.log(`grade: ${rep.summary.passed}/${rep.summary.total} probes | failedToRun: ${failedToRun.length ? failedToRun.join(", ") : "(none — all routes covered)"}`);
+    // ACCRETE LOOP targeting: map each failing/uncovered route (from fixTasks, which carry the
+    // route) → the route's units, so only those are re-dispatched next pass (coverage accretes;
+    // converged routes aren't rebuilt).
+    const failRoutes = new Set((rep.fixTasks || []).map((f) => f.route).filter(Boolean));
+    if (failRoutes.size) {
+      const manifest = JSON.parse(await fs.readFile(path.join(SD, "units-manifest.json"), "utf8"));
+      const rebuild = (manifest.units || []).filter((u) => u.route && failRoutes.has(u.route)).map((u) => u.id);
+      if (rebuild.length && rebuild.length < (manifest.units || []).length) {
+        console.log(`loop: rebuild ONLY these units (briefs in ${path.join(SD, "unitbriefs")}/), then re-run stitch: ${rebuild.join(", ")}`);
+      }
+    }
   } catch {}
   return code;
 }
