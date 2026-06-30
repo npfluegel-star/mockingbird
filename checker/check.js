@@ -170,7 +170,7 @@ async function main() {
         probe: "<cross-page>", screen: "shared shell", route: null,
         instructions: crossPage.failures.map((f) =>
           f.kind === "shell-inconsistent"
-            ? `Shared ${f.role} must be STRUCTURALLY IDENTICAL on every route (present on only ${f.presentOn}/${f.of} clone routes) — build it once as a shared layout, not per-page.`
+            ? `Shared ${f.role} dropped on ${f.droppedOn}/${f.expectedOn} routes where the original shows it — build it once as a shared layout so every such route renders it identically.`
             : `Route coverage: only ${f.screens}/${f.routes} discovered routes have a clone screen.`),
       });
     }

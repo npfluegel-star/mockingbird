@@ -14,13 +14,22 @@ export function gradeCrossPage(goldenTrees, cloneTrees, { routes = [] } = {}) {
   const failures = [];
   const goldenShell = extractSharedShell(goldenTrees);
 
-  // 1. shell identity: each golden shell region must appear on EVERY clone screen
+  // 1. shell identity: the clone must reproduce each shared shell region on every route where
+  // the GOLDEN has it — NOT on all routes. A legitimately shell-less route (an auth/error page
+  // whose golden also has no header) must not be penalized; only a route where the clone DROPS a
+  // shell the golden shows is a defect.
+  const goldenSigSets = goldenTrees.map(bodyRegionSigs);
   const cloneSigSets = cloneTrees.map(bodyRegionSigs);
+  const n = Math.min(goldenSigSets.length, cloneSigSets.length);
   for (const region of goldenShell.shellRegions) {
-    const presentOn = cloneSigSets.filter((s) => s.has(region.signature)).length;
-    if (presentOn < cloneTrees.length) {
-      failures.push({ kind: "shell-inconsistent", role: region.role, presentOn, of: cloneTrees.length });
+    let expectedOn = 0, droppedOn = 0;
+    for (let i = 0; i < n; i++) {
+      if (goldenSigSets[i].has(region.signature)) {
+        expectedOn++;
+        if (!cloneSigSets[i].has(region.signature)) droppedOn++;
+      }
     }
+    if (droppedOn > 0) failures.push({ kind: "shell-inconsistent", role: region.role, droppedOn, expectedOn });
   }
 
   // 2. route coverage: every discovered route should have a clone screen
