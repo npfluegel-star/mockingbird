@@ -27,9 +27,24 @@ test("ranks gaps by distinct sites blocked, weighted by tier", () => {
   assert.equal(top.category, "behavioral:status-mismatch");
   assert.equal(top.sites, 2);
   assert.deepEqual(top.tiers, ["T2", "T3"]);
-  // every category present; scores are descending
+  // every category present; within a faithfulness class, scores descend
   assert.ok(ranked.some((r) => r.category === "visual:region-layout"));
-  for (let i = 1; i < ranked.length; i++) assert.ok(ranked[i - 1].score >= ranked[i].score);
+  for (let i = 1; i < ranked.length; i++) {
+    if (ranked[i - 1].faithfulness === ranked[i].faithfulness) assert.ok(ranked[i - 1].score >= ranked[i].score);
+  }
+});
+
+test("ranks faithfulness gaps above by-design visual divergence", () => {
+  // a visual gap blocking MORE sites must still rank below a faithfulness gap (compute pays off
+  // on structural/style/behavioral, not on the regenerated-content visual layer).
+  const r = aggregate([
+    { site: "a", tier: "T4", fixTasks: [{ instructions: ["Visual off (20% pixels differ)"] }] },
+    { site: "b", tier: "T4", fixTasks: [{ instructions: ["Visual off (20% pixels differ)"] }] },
+    { site: "c", tier: "T2", fixTasks: [{ instructions: ["Styling off: .btn"] }] },
+  ]);
+  assert.equal(r[0].category, "style-token:mismatch", "a faithfulness gap ranks first even with fewer sites");
+  assert.equal(r[0].faithfulness, true);
+  assert.equal(r[r.length - 1].faithfulness, false);
 });
 
 test("renders a content-free markdown backlog (categories/counts only, no site content)", () => {

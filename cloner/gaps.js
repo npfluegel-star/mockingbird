@@ -30,6 +30,10 @@ export function categorize(text) {
 }
 
 const TIER_WEIGHT = { T1: 1, T2: 2, T3: 3, T4: 4, "T?": 1 };
+// The visual/region layers diverge BY DESIGN on IP-clean clones (regenerated placeholder content
+// → different pixels/flow). They are not recovery gaps, so they rank BELOW the faithfulness
+// layers (structural/style-token/behavioral) where compute actually pays off.
+const isFaithfulness = (cat) => !/^visual:/.test(cat);
 
 // Aggregate run-records into ranked gap categories.
 export function aggregate(runs) {
@@ -52,9 +56,10 @@ export function aggregate(runs) {
     .map((e) => {
       const tiers = [...e.tiers].sort();
       const maxW = Math.max(1, ...tiers.map((t) => TIER_WEIGHT[t] || 1));
-      return { category: e.category, count: e.count, sites: e.sites.size, tiers, score: e.sites.size * maxW };
+      return { category: e.category, count: e.count, sites: e.sites.size, tiers, faithfulness: isFaithfulness(e.category), score: e.sites.size * maxW };
     })
-    .sort((a, b) => b.score - a.score || b.count - a.count || a.category.localeCompare(b.category));
+    // faithfulness gaps first (real recovery work), then by sites-blocked × tier
+    .sort((a, b) => Number(b.faithfulness) - Number(a.faithfulness) || b.score - a.score || b.count - a.count || a.category.localeCompare(b.category));
 }
 
 export function renderBacklog(ranked, { runs = 0 } = {}) {
@@ -64,10 +69,10 @@ export function renderBacklog(ranked, { runs = 0 } = {}) {
     `Aggregated across ${runs} run(s). Ranked by sites-blocked × difficulty tier — fix the top`,
     "entry to unlock the most sites. Content-free (categories + counts only).",
     "",
-    "| rank | gap category | sites | occurrences | tiers | score |",
-    "| ---- | ------------ | ----- | ----------- | ----- | ----- |",
+    "| rank | gap category | kind | sites | occurrences | tiers | score |",
+    "| ---- | ------------ | ---- | ----- | ----------- | ----- | ----- |",
   ];
-  ranked.forEach((r, i) => lines.push(`| ${i + 1} | \`${r.category}\` | ${r.sites} sites | ${r.count} | ${r.tiers.join(",")} | ${r.score} |`));
+  ranked.forEach((r, i) => lines.push(`| ${i + 1} | \`${r.category}\` | ${r.faithfulness ? "faithfulness" : "by-design"} | ${r.sites} sites | ${r.count} | ${r.tiers.join(",")} | ${r.score} |`));
   if (!ranked.length) lines.push("| — | (no gaps recorded) | 0 | 0 | — | 0 |");
   return lines.join("\n") + "\n";
 }
