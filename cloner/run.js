@@ -22,6 +22,10 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
 
+// a one-shot brief bigger than this strains a single builder (fidelity drops); above it we
+// auto-switch to ACCRETE — decompose into bounded units + deterministic stitch.
+const ACCRETE_THRESHOLD = 200 * 1024;
+
 function parseArgs(argv) {
   const a = { base: null, site: null, siteDir: null, serveCmd: null, targetCmd: null, seed: "/", maxStates: 8, clickNav: false, scroll: false, auth: null, throttle: 300, tier: "T?", buildCmd: null, port: 5320, budgetSec: 0, allowDelete: false, gradeOnly: false, noGrade: false };
   for (let i = 2; i < argv.length; i++) {
@@ -132,6 +136,18 @@ async function main() {
 
       rec.stages.push(await run("node", ["cloner/oneshot.js", "--spec", path.join(SD, "clonespec"), "--out", path.join(SD, "clonespec", "ONESHOT.md")], { label: "oneshot", timeoutSec: left() }));
 
+      // 4.5 SIZE-TRIGGER: a brief too big for a reliable one-shot → ACCRETE (decompose into
+      // bounded units; a deterministic stitch assembles them at grade time).
+      let accrete = false;
+      try {
+        const briefSize = (await fs.stat(path.join(SD, "clonespec", "ONESHOT.md"))).size;
+        if (briefSize > ACCRETE_THRESHOLD) {
+          accrete = true;
+          rec.mode = "accrete";
+          rec.stages.push(await run("node", ["cloner/build-site.js", "prep", "--site-dir", SD], { label: "decompose", timeoutSec: left() }));
+        }
+      } catch {}
+
       // 5. BUILD
       if (a.buildCmd) {
         const [c, ...rest] = a.buildCmd.split(" ");
@@ -139,15 +155,19 @@ async function main() {
       } else {
         rec.status = "awaiting-build";
         await writeRecord(SD, rec);
-        console.log(`\n── BUILD NEEDED ──\nDispatch a fresh builder to write ${path.join(SD, "clone", "server.js")} from:\n  ${path.join(SD, "clonespec", "ONESHOT.md")}\nThen grade:  node cloner/run.js --grade-only --site-dir ${SD} --port ${a.port} --tier ${a.tier} --site ${a.site}`);
+        if (accrete) console.log(`\n── BUILD NEEDED (ACCRETE: brief too big for one-shot) ──\nDispatch one builder per brief in ${path.join(SD, "unitbriefs")}/ → ${path.join(SD, "clone", "units")}/<id>.js\nThen grade (auto-stitches):  node cloner/run.js --grade-only --site-dir ${SD} --port ${a.port} --tier ${a.tier} --site ${a.site}`);
+        else console.log(`\n── BUILD NEEDED ──\nDispatch a fresh builder to write ${path.join(SD, "clone", "server.js")} from:\n  ${path.join(SD, "clonespec", "ONESHOT.md")}\nThen grade:  node cloner/run.js --grade-only --site-dir ${SD} --port ${a.port} --tier ${a.tier} --site ${a.site}`);
         return;
       }
     }
 
-    // 6. GRADE
+    // 6. GRADE — an accrete clone (clone/units/*.js present) is deterministically STITCHED first.
     if (!a.noGrade) {
+      try {
+        const units = (await fs.readdir(path.join(SD, "clone", "units"))).filter((f) => f.endsWith(".js"));
+        if (units.length) rec.stages.push(await run("node", ["cloner/stitch.js", "--site-dir", SD], { label: "stitch", timeoutSec: left() }));
+      } catch {}
       const grade = await run("bash", [path.join(ROOT, "scripts", "site-conform.sh"), String(a.port)], { label: "grade", timeoutSec: left() });
-      // site-conform reads SITE_DIR from env
       rec.stages.push(grade);
     }
   } catch (e) {
