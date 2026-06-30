@@ -141,8 +141,29 @@ the results into the input contract. **Probing fixture-v2 with no source recover
 validation domain exactly**: required=`[name,email]`, `status∈{Active,Lead,Archived}`,
 FK=`[companyId]`, and the **HIDDEN** `unique=[email]` rule — the Tier-3→Tier-1 move in action.
 
-**Remaining:** M2c (computed-field detection — vary inputs, correlate outputs, e.g. recover
-`slug=slugify(name)`; FK already discovered by probing), M2d (the LLM hypothesis→verify loop +
-backend `fixTaskFor` + lightweight in-repo iterate driver), M2e (honest report: score over
-coverage% with a named Tier-3 residue, then the RealWorld/Conduit field test). 55 unit tests
-green; M0/M1 self-grades still 1.0; frontend pipeline untouched (fixture 12/12).
+**M2c — computed-field detection (DONE).** `apicoverage.detectComputedFields` + a TRANSFORMS
+library find a server-DERIVED output field that's a deterministic function of an input across
+create observations — and deliberately DON'T claim fields they can't explain (timestamps stay
+Tier-3). Probing fixture-v2 recovered **`slug = slugify(name)`** exactly. So the FULL backend
+semantics of fixture-v2 are now recovered from the outside: required `[name,email]`, status
+enum, `companyId` FK, hidden `email` uniqueness, AND `slug=slugify(name)` — 100% recall.
+
+**M2d — reconstruct → grade → iterate (DONE, the capstone).** The discovery probes are
+themselves *graded steps*, so a faithful replica must implement every discovered rule to score
+1.0 (the reconstruct agent is the hypothesis engine; `api-check` is the verifier). A backend
+`fixTaskFor` turns each divergence into a named repair instruction.
+- **Capstone result:** a fresh agent built a backend from ONLY the contract + enriched suite
+  (discovered constraints + invariants, no source) and `api-check` graded it **47/47 = 1.0** —
+  it reproduced the FK, the hidden uniqueness rule, the computed slug, the enum domain, and the
+  required fields.
+- **Negative control (the grade is real):** the *v1* backend (no FK/unique/slug) graded against
+  the v2 oracle FAILS, with fix-tasks naming each gap exactly — "Reject an unknown foreign-key
+  reference (422)", "This field must be UNIQUE", "Computed field broken: slug: want
+  slugify(name)=…, got undefined". A faithful replica → 1.0; an unfaithful one → named repairs.
+
+**Remaining (M2e):** the RealWorld/Conduit FIELD test (a real, uncontrolled app → an honest
+sub-1.0 score over coverage% with a named Tier-3 residue) and the report-line formatting
+(`X% conformant over Y% observed coverage; Tier-3: […]`). The coverage ledger + the
+"don't-claim-what-you-can't-explain" property (timestamps un-claimed) already exist.
+
+57 unit tests green; M0/M1 self-grades still 1.0; frontend pipeline untouched (fixture 12/12).
