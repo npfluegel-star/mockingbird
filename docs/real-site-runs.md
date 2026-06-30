@@ -384,6 +384,32 @@ highlighted pages at that scale sit at the edge of what one-shot cloning can do 
 leaf-budget + marker-cap keep the brief and clone bounded, trading exact token count (not a
 meaningful signal for placeholder code) for a runnable, gradeable clone.
 
+## Run 13 — batch 7 (data-grid / calendar / dashboard) (2026-06-30)
+
+Batch 7 targeted interactive-app surfaces: tabulator.info (data-grid), fullcalendar.io
+(calendar grid), blocks.tremor.so (Tailwind dashboard). gov.uk was attempted but bot-blocked
+the headless browser (all probes timed out — like openlibrary; dropped).
+
+| Site | structural | style-token | behavioral | signal |
+|---|---|---|---|---|
+| **fullcalendar** (calendar) | **1.0** all 4 | 0.96–0.975 | 1.0 | 6×7 day grid + events reproduced; near-clean |
+| **tabulator** (data-grid) | docs/news 0.93–0.97; examples **0.60** | 0.84–0.96 | 1.0 | normal pages clean; the virtual grid is scale-limited |
+| **tremor** (Tailwind dashboard) | 0.97 (block pages) | **0.998–0.999** | **1.0** | RSC-prefetch fix → behavioral clean; near-clean Tailwind |
+
+**Fix shipped (unit-tested):**
+- **Framework RSC / navigation-prefetch filter** — tremor's 13 "endpoints" were all Next.js
+  RSC route-prefetches (`?_rsc=`, `text/x-component`, no body) — the framework prefetching
+  page payloads for `<Link>` targets, NOT app API. A static clone never fires them, flooring
+  behavioral. Added `isDataEndpoint` (infer.js): drop `x-component`/`text-html`/`text-plain`/
+  `?_rsc=` document navigations, keep JSON/data calls; wired into the API contract, the
+  per-screen call list, and the behavioral grader. tremor endpoints 13 → 0.
+
+**Scale tension reconfirmed (tabulator data-grid).** The examples page's virtual grid carries
+**1086 SVG icons / 221 spans**; the skeleton budgets them (bounded brief) but a faithful clone
+can't reproduce ~1086 icons without a pathological page, so structural drops (0.60) — the same
+trade-off as prismjs's 21k tokens. Icon-heavy virtualized grids are the current cloneability
+ceiling; ordinary pages on the same site (docs, news) clone cleanly (0.93–0.97).
+
 ## Done since v1
 
 - **Login pre-step** (`login.js`) — performs the login once and saves the authenticated
