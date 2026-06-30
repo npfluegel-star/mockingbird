@@ -1,21 +1,31 @@
 {
-  "_comment": "Breadth campaign roster. Public, stable, purpose-built demo/sandbox or scrape-friendly sites, crawled READ-ONLY. Curated for site-TYPE diversity (static, news, wiki, catalog, sandbox, shop, SPA, auth) to surface new gap classes. budgetSec caps per-site compute.",
+  "_comment": "Large tiered roster for end-to-end campaign rounds. Public, stable, crawlable (no anti-bot/auth) sites, READ-ONLY. Curated for site-TYPE diversity. budgetSec caps per-site compute. Auth sites (saucedemo) run separately via login.js.",
   "sites": [
     { "name": "example-com", "base": "https://example.com", "tier": "T1", "seed": "/", "maxStates": 2, "throttle": 300, "budgetSec": 120 },
     { "name": "cern-first", "base": "https://info.cern.ch", "tier": "T1", "seed": "/", "maxStates": 3, "throttle": 300, "budgetSec": 150 },
     { "name": "httpbin-html", "base": "https://httpbin.org", "tier": "T1", "seed": "/html", "maxStates": 2, "throttle": 300, "budgetSec": 150 },
+    { "name": "mfw", "base": "https://motherfuckingwebsite.com", "tier": "T1", "seed": "/", "maxStates": 2, "throttle": 300, "budgetSec": 120 },
+    { "name": "iana", "base": "https://www.iana.org", "tier": "T1", "seed": "/help/example-domains", "maxStates": 3, "throttle": 400, "budgetSec": 180 },
 
     { "name": "books-toscrape", "base": "https://books.toscrape.com", "tier": "T2", "seed": "/", "maxStates": 6, "throttle": 400, "budgetSec": 240 },
     { "name": "quotes-toscrape", "base": "https://quotes.toscrape.com", "tier": "T2", "seed": "/", "maxStates": 6, "throttle": 400, "budgetSec": 240 },
     { "name": "the-internet", "base": "https://the-internet.herokuapp.com", "tier": "T2", "seed": "/", "maxStates": 8, "throttle": 400, "budgetSec": 300 },
-    { "name": "hackernews", "base": "https://news.ycombinator.com", "tier": "T2", "seed": "/", "maxStates": 5, "throttle": 500, "budgetSec": 240 },
-    { "name": "wikipedia-article", "base": "https://en.wikipedia.org", "tier": "T2", "seed": "/wiki/Web_scraping", "maxStates": 4, "throttle": 500, "budgetSec": 300 },
     { "name": "scrapethissite", "base": "https://www.scrapethissite.com", "tier": "T2", "seed": "/pages/", "maxStates": 6, "throttle": 500, "clickNav": true, "budgetSec": 300 },
     { "name": "webscraper-shop", "base": "https://webscraper.io", "tier": "T2", "seed": "/test-sites/e-commerce/allinone", "maxStates": 6, "throttle": 500, "clickNav": true, "budgetSec": 300 },
+    { "name": "hackernews", "base": "https://news.ycombinator.com", "tier": "T2", "seed": "/", "maxStates": 5, "throttle": 500, "budgetSec": 240 },
+    { "name": "wikipedia-webscraping", "base": "https://en.wikipedia.org", "tier": "T2", "seed": "/wiki/Web_scraping", "maxStates": 2, "throttle": 500, "budgetSec": 360 },
+    { "name": "wikipedia-dog", "base": "https://en.wikipedia.org", "tier": "T2", "seed": "/wiki/Dog", "maxStates": 2, "throttle": 500, "budgetSec": 360 },
+    { "name": "simplewiki-computer", "base": "https://simple.wikipedia.org", "tier": "T2", "seed": "/wiki/Computer", "maxStates": 2, "throttle": 500, "budgetSec": 300 },
+    { "name": "lite-cnn", "base": "https://lite.cnn.com", "tier": "T2", "seed": "/", "maxStates": 4, "throttle": 500, "budgetSec": 240 },
+    { "name": "text-npr", "base": "https://text.npr.org", "tier": "T2", "seed": "/", "maxStates": 4, "throttle": 500, "budgetSec": 240 },
+    { "name": "mdn-array", "base": "https://developer.mozilla.org", "tier": "T2", "seed": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array", "maxStates": 2, "throttle": 500, "budgetSec": 240 },
+    { "name": "nodejs-api", "base": "https://nodejs.org", "tier": "T2", "seed": "/api/fs.html", "maxStates": 2, "throttle": 500, "budgetSec": 240 },
+    { "name": "overreacted", "base": "https://overreacted.io", "tier": "T2", "seed": "/", "maxStates": 4, "throttle": 400, "clickNav": true, "budgetSec": 240 },
 
     { "name": "realworld-conduit", "base": "https://realworld.qa.guru", "tier": "T3", "seed": "/", "maxStates": 6, "throttle": 400, "clickNav": true, "budgetSec": 360 },
     { "name": "todomvc-react", "base": "https://todomvc.com/examples/react/dist/", "tier": "T3", "seed": "/", "maxStates": 3, "throttle": 400, "clickNav": true, "budgetSec": 240 },
     { "name": "todomvc-vue", "base": "https://todomvc.com/examples/vue/dist/", "tier": "T3", "seed": "/", "maxStates": 3, "throttle": 400, "clickNav": true, "budgetSec": 240 },
+    { "name": "todomvc-angular", "base": "https://todomvc.com/examples/angularjs/", "tier": "T3", "seed": "/", "maxStates": 3, "throttle": 400, "clickNav": true, "budgetSec": 240 },
     { "name": "danube-shop", "base": "https://danube-web.shop", "tier": "T3", "seed": "/", "maxStates": 5, "throttle": 500, "clickNav": true, "budgetSec": 300 }
   ]
 }
