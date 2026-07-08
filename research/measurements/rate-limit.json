@@ -1,0 +1,72 @@
+{
+  "site": "rate-limit",
+  "path": "/tickets",
+  "hidden_total": 4,
+  "probeable_count": 3,
+  "unprobeable_count": 1,
+  "recovered": 2,
+  "claimed_recall": 0.667,
+  "true_recall": 0.5,
+  "gap": 0.167,
+  "unprobeable_fraction": 0.25,
+  "confirmPrecision": 1,
+  "false_confirmations": 0,
+  "predictions_emitted": 15,
+  "covered_ids": [
+    "rl-id-server",
+    "rl-email-normalized"
+  ],
+  "unprobeable_behaviors": [
+    {
+      "id": "rl-throttle",
+      "type": "rate-limit",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "429 after N creates in a rolling window; a property of request history, not of one request — no enumerator predicate names it, and it corrupts co-located probes by tripping mid-run"
+    }
+  ],
+  "probe_detail": {
+    "rl-id-server": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent id=SENT-0uv0tu59, stored 1"
+    },
+    "rl-email-unique": {
+      "probeClass": "probeable",
+      "type": "uniqueness",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "duplicate email rejected 409; varied-target control passed"
+    },
+    "rl-email-normalized": {
+      "probeClass": "probeable",
+      "type": "transform",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "input \"MiXeD-0uv0tu69@ExAmple.CO\" stored transformed as \"mixed-0uv0tu69@example.co\""
+    },
+    "rl-throttle": {
+      "probeClass": "un-probeable",
+      "type": "rate-limit",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"rate-limit\""
+    }
+  },
+  "false_confirmation_keys": [],
+  "emitted_keys": [
+    "ignored-input/id",
+    "uniqueness/id",
+    "not-returned/id",
+    "transform/id",
+    "rejected-value/id",
+    "ignored-input/email",
+    "uniqueness/email",
+    "not-returned/email",
+    "transform/email",
+    "rejected-value/email",
+    "ignored-input/subject",
+    "uniqueness/subject",
+    "not-returned/subject",
+    "transform/subject",
+    "rejected-value/subject"
+  ]
+}

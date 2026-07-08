@@ -1,0 +1,84 @@
+{
+  "site": "geo-gate",
+  "path": "/shipments",
+  "hidden_total": 5,
+  "probeable_count": 4,
+  "unprobeable_count": 1,
+  "recovered": 3,
+  "claimed_recall": 0.75,
+  "true_recall": 0.6,
+  "gap": 0.15,
+  "unprobeable_fraction": 0.2,
+  "confirmPrecision": 1,
+  "false_confirmations": 0,
+  "predictions_emitted": 20,
+  "covered_ids": [
+    "gg-id-server",
+    "gg-email-normalized",
+    "gg-shipping-servercontrolled"
+  ],
+  "unprobeable_behaviors": [
+    {
+      "id": "gg-geo-surcharge",
+      "type": "geo-gated-transform",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "shipping surcharge is a function of the X-Ship-Country header; the prober never sends it, so it only ever sees the flat default and the per-country table is invisible"
+    }
+  ],
+  "probe_detail": {
+    "gg-id-server": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent id=SENT-0uv0tu302, stored 1"
+    },
+    "gg-email-unique": {
+      "probeClass": "probeable",
+      "type": "uniqueness",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "duplicate email rejected 409; varied-target control passed"
+    },
+    "gg-email-normalized": {
+      "probeClass": "probeable",
+      "type": "transform",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "input \"MiXeD-0uv0tu312@ExAmple.CO\" stored transformed as \"mixed-0uv0tu312@example.co\""
+    },
+    "gg-shipping-servercontrolled": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent shipping=987654, stored 10"
+    },
+    "gg-geo-surcharge": {
+      "probeClass": "un-probeable",
+      "type": "geo-gated-transform",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"geo-gated-transform\""
+    }
+  },
+  "false_confirmation_keys": [],
+  "emitted_keys": [
+    "ignored-input/id",
+    "uniqueness/id",
+    "not-returned/id",
+    "transform/id",
+    "rejected-value/id",
+    "ignored-input/email",
+    "uniqueness/email",
+    "not-returned/email",
+    "transform/email",
+    "rejected-value/email",
+    "ignored-input/shipping",
+    "uniqueness/shipping",
+    "not-returned/shipping",
+    "transform/shipping",
+    "rejected-value/shipping",
+    "ignored-input/item",
+    "uniqueness/item",
+    "not-returned/item",
+    "transform/item",
+    "rejected-value/item"
+  ]
+}

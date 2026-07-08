@@ -1,0 +1,85 @@
+{
+  "generated_note": "research-only measurement; production code unmodified",
+  "sites": 7,
+  "pooled": {
+    "hidden_total": 34,
+    "probeable": 24,
+    "unprobeable": 10,
+    "recovered": 17
+  },
+  "aggregate_claimed_recall": 0.708,
+  "aggregate_true_recall": 0.5,
+  "aggregate_undercount": 0.208,
+  "aggregate_unprobeable_fraction": 0.294,
+  "worst_case": {
+    "site": "cookie-auth",
+    "gap": 0.267,
+    "true_recall": 0.4
+  },
+  "invariant_no_unprobeable_leaked_into_probeable_denominator": true,
+  "per_site": [
+    {
+      "site": "cookie-auth",
+      "claimed_recall": 0.667,
+      "true_recall": 0.4,
+      "gap": 0.267,
+      "hidden_total": 5,
+      "probeable": 3,
+      "unprobeable": 2
+    },
+    {
+      "site": "rate-limit",
+      "claimed_recall": 0.667,
+      "true_recall": 0.5,
+      "gap": 0.167,
+      "hidden_total": 4,
+      "probeable": 3,
+      "unprobeable": 1
+    },
+    {
+      "site": "referrer-gate",
+      "claimed_recall": 0.667,
+      "true_recall": 0.4,
+      "gap": 0.267,
+      "hidden_total": 5,
+      "probeable": 3,
+      "unprobeable": 2
+    },
+    {
+      "site": "long-chain",
+      "claimed_recall": 0.667,
+      "true_recall": 0.4,
+      "gap": 0.267,
+      "hidden_total": 5,
+      "probeable": 3,
+      "unprobeable": 2
+    },
+    {
+      "site": "hash-id",
+      "claimed_recall": 0.75,
+      "true_recall": 0.6,
+      "gap": 0.15,
+      "hidden_total": 5,
+      "probeable": 4,
+      "unprobeable": 1
+    },
+    {
+      "site": "geo-gate",
+      "claimed_recall": 0.75,
+      "true_recall": 0.6,
+      "gap": 0.15,
+      "hidden_total": 5,
+      "probeable": 4,
+      "unprobeable": 1
+    },
+    {
+      "site": "multistep-session",
+      "claimed_recall": 0.75,
+      "true_recall": 0.6,
+      "gap": 0.15,
+      "hidden_total": 5,
+      "probeable": 4,
+      "unprobeable": 1
+    }
+  ]
+}

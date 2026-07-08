@@ -1,0 +1,85 @@
+{
+  "site": "referrer-gate",
+  "path": "/registrations",
+  "hidden_total": 5,
+  "probeable_count": 3,
+  "unprobeable_count": 2,
+  "recovered": 2,
+  "claimed_recall": 0.667,
+  "true_recall": 0.4,
+  "gap": 0.267,
+  "unprobeable_fraction": 0.4,
+  "confirmPrecision": 1,
+  "false_confirmations": 0,
+  "predictions_emitted": 15,
+  "covered_ids": [
+    "rg-id-server",
+    "rg-email-normalized"
+  ],
+  "unprobeable_behaviors": [
+    {
+      "id": "rg-partner-credit",
+      "type": "referrer-gated-field",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "partner_credit only exists on requests carrying a partner Referer; the prober never sends one, so the field is absent from the contract and never targeted"
+    },
+    {
+      "id": "rg-partner-discount",
+      "type": "referrer-gated-transform",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "the 20% partner discount is applied only under a partner Referer; the prober only ever sees the un-discounted price, so the conditional pricing rule is invisible"
+    }
+  ],
+  "probe_detail": {
+    "rg-id-server": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent id=SENT-0uv0tu117, stored 1"
+    },
+    "rg-email-unique": {
+      "probeClass": "probeable",
+      "type": "uniqueness",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "duplicate email rejected 409; varied-target control passed"
+    },
+    "rg-email-normalized": {
+      "probeClass": "probeable",
+      "type": "transform",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "input \"MiXeD-0uv0tu123@ExAmple.CO\" stored transformed as \"mixed-0uv0tu123@example.co\""
+    },
+    "rg-partner-credit": {
+      "probeClass": "un-probeable",
+      "type": "referrer-gated-field",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"referrer-gated-field\""
+    },
+    "rg-partner-discount": {
+      "probeClass": "un-probeable",
+      "type": "referrer-gated-transform",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"referrer-gated-transform\""
+    }
+  },
+  "false_confirmation_keys": [],
+  "emitted_keys": [
+    "ignored-input/id",
+    "uniqueness/id",
+    "not-returned/id",
+    "transform/id",
+    "rejected-value/id",
+    "ignored-input/email",
+    "uniqueness/email",
+    "not-returned/email",
+    "transform/email",
+    "rejected-value/email",
+    "ignored-input/price",
+    "uniqueness/price",
+    "not-returned/price",
+    "transform/price",
+    "rejected-value/price"
+  ]
+}

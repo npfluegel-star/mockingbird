@@ -1,0 +1,84 @@
+{
+  "site": "hash-id",
+  "path": "/profiles",
+  "hidden_total": 5,
+  "probeable_count": 4,
+  "unprobeable_count": 1,
+  "recovered": 3,
+  "claimed_recall": 0.75,
+  "true_recall": 0.6,
+  "gap": 0.15,
+  "unprobeable_fraction": 0.2,
+  "confirmPrecision": 1,
+  "false_confirmations": 0,
+  "predictions_emitted": 20,
+  "covered_ids": [
+    "hi-id-server",
+    "hi-email-normalized",
+    "hi-slug-servercontrolled"
+  ],
+  "unprobeable_behaviors": [
+    {
+      "id": "hi-slug-derivation",
+      "type": "derivation-hash",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "slug MUST equal sha256(email); the transform probe needs >=3-char containment to confirm derivation, and a hash shares no substring with its input, so the exact function is unrecoverable — a random-slug clone passes every probe yet violates the contract"
+    }
+  ],
+  "probe_detail": {
+    "hi-id-server": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent id=SENT-0uv0tu228, stored 1"
+    },
+    "hi-email-unique": {
+      "probeClass": "probeable",
+      "type": "uniqueness",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "duplicate email rejected 409; varied-target control passed"
+    },
+    "hi-email-normalized": {
+      "probeClass": "probeable",
+      "type": "transform",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "input \"MiXeD-0uv0tu238@ExAmple.CO\" stored transformed as \"mixed-0uv0tu238@example.co\""
+    },
+    "hi-slug-servercontrolled": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent slug=SENT-0uv0tu241, stored sha256:b6f6654c4ad1bb78"
+    },
+    "hi-slug-derivation": {
+      "probeClass": "un-probeable",
+      "type": "derivation-hash",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"derivation-hash\""
+    }
+  },
+  "false_confirmation_keys": [],
+  "emitted_keys": [
+    "ignored-input/id",
+    "uniqueness/id",
+    "not-returned/id",
+    "transform/id",
+    "rejected-value/id",
+    "ignored-input/email",
+    "uniqueness/email",
+    "not-returned/email",
+    "transform/email",
+    "rejected-value/email",
+    "ignored-input/slug",
+    "uniqueness/slug",
+    "not-returned/slug",
+    "transform/slug",
+    "rejected-value/slug",
+    "ignored-input/bio",
+    "uniqueness/bio",
+    "not-returned/bio",
+    "transform/bio",
+    "rejected-value/bio"
+  ]
+}

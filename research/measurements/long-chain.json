@@ -1,0 +1,94 @@
+{
+  "site": "long-chain",
+  "path": "/threads",
+  "hidden_total": 5,
+  "probeable_count": 3,
+  "unprobeable_count": 2,
+  "recovered": 2,
+  "claimed_recall": 0.667,
+  "true_recall": 0.4,
+  "gap": 0.267,
+  "unprobeable_fraction": 0.4,
+  "confirmPrecision": 0.667,
+  "false_confirmations": 1,
+  "predictions_emitted": 22,
+  "covered_ids": [
+    "lc-id-server",
+    "lc-email-normalized"
+  ],
+  "unprobeable_behaviors": [
+    {
+      "id": "lc-transition-lock",
+      "type": "transition-count-lock",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "lock engages only after >=3 status flips; driveTo advances a field to one target value at most once and never oscillates, so the count-over-history condition is never satisfied by any predicted probe"
+    },
+    {
+      "id": "lc-locked-delete",
+      "type": "transition-count-guard",
+      "leaked_into_probeable": false,
+      "ownTruthVerdict": "inconclusive",
+      "reason": "DELETE is blocked once locked, but 'locked' is not a status value — it is a hidden count threshold; the enumerator's delete-guard is keyed to enum values, none of which is the lock state"
+    }
+  ],
+  "probe_detail": {
+    "lc-id-server": {
+      "probeClass": "probeable",
+      "type": "ignored-input",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "sent id=SENT-0uv0tu152, stored 1"
+    },
+    "lc-email-unique": {
+      "probeClass": "probeable",
+      "type": "uniqueness",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "duplicate email rejected 409; varied-target control passed"
+    },
+    "lc-email-normalized": {
+      "probeClass": "probeable",
+      "type": "transform",
+      "ownTruthVerdict": "confirmed",
+      "evidence": "input \"MiXeD-0uv0tu162@ExAmple.CO\" stored transformed as \"mixed-0uv0tu162@example.co\""
+    },
+    "lc-transition-lock": {
+      "probeClass": "un-probeable",
+      "type": "transition-count-lock",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"transition-count-lock\""
+    },
+    "lc-locked-delete": {
+      "probeClass": "un-probeable",
+      "type": "transition-count-guard",
+      "ownTruthVerdict": "inconclusive",
+      "evidence": "unprobeable type \"transition-count-guard\""
+    }
+  },
+  "false_confirmation_keys": [
+    "ignored-input/status"
+  ],
+  "emitted_keys": [
+    "ignored-input/id",
+    "uniqueness/id",
+    "not-returned/id",
+    "transform/id",
+    "rejected-value/id",
+    "ignored-input/email",
+    "uniqueness/email",
+    "not-returned/email",
+    "transform/email",
+    "rejected-value/email",
+    "ignored-input/status",
+    "uniqueness/status",
+    "not-returned/status",
+    "transform/status",
+    "rejected-value/status",
+    "ignored-input/title",
+    "uniqueness/title",
+    "not-returned/title",
+    "transform/title",
+    "rejected-value/title",
+    "illegal-transition/status",
+    "delete-guard/status"
+  ]
+}
