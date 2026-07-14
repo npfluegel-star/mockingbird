@@ -44,16 +44,39 @@ test("collapses items that differ only by a content-encoding modifier class", ()
 });
 
 test("budgets a long run of same-shallow-sig siblings whose DEEP structure varies", () => {
-  // a heterogeneous table: 20 rows all `tr.reserved`, but each holds a structurally distinct
-  // cell (no period) — exact collapse can't compress them. Must show a few reps + a "+N more"
-  // count, not inline all 20 (and not silently drop them).
+  // a heterogeneous table: 20 rows all `tr.reserved`, each holding a structurally UNIQUE cell
+  // (distinct span class per row) — exact collapse can't compress them and every row is its own
+  // shape. Clustering must cap at MAX_SHAPE_CLUSTERS distinct reps + a "+N more" tail count, not
+  // inline all 20 (and not silently drop them).
   const row = (k) => ({ tag: "tr", selector: ".reserved", children: [{ tag: "td", selector: ".cell", children: [{ tag: "span", selector: ".v" + k, children: [] }] }] });
   const kids = [];
   for (let k = 0; k < 20; k++) kids.push(row(k));
   const out = treeToSkeleton({ tag: "tbody", selector: "tbody", children: kids });
   assert.match(out, /\+\d+ more/, `expected a "+N more" budget marker, got:\n${out.slice(0, 400)}`);
   const trCount = (out.match(/<tr/g) || []).length;
-  assert.ok(trCount <= 4, `should show ≤3 representative rows, got ${trCount}`);
+  assert.ok(trCount <= 9, `should cap at ~MAX_SHAPE_CLUSTERS(8) representative rows, got ${trCount}`);
+});
+
+test("shallow-run clustering surfaces EVERY distinct deep-shape (Wikipedia reference-list cite variety)", () => {
+  // 28 `<li>` (class-less → shallow sig `li|`) whose child <cite> cycles 4 class-signatures
+  // (journal/web/book/news) in an irregular order so exact-period collapse can't fire. The OLD
+  // "first-3 reps" collapse dropped whichever classes weren't in the first 3 → the dog struct
+  // long-tail (cite.cs1.journal have 0). Clustering must surface a representative of ALL FOUR.
+  const li = (kind) => ({
+    tag: "li", selector: "li", children: [
+      { tag: "cite", selector: ".citation.cs1." + kind, children: [{ tag: "span", selector: ".author", children: [] }] },
+    ],
+  });
+  const order = "journal web book news journal book web journal news web journal book news journal web book journal web news journal book web journal news book web journal news".split(" ");
+  const kids = order.map(li);
+  const out = treeToSkeleton({ tag: "ol", selector: ".references", children: kids });
+  for (const kind of ["journal", "web", "book", "news"]) {
+    assert.match(out, new RegExp("citation cs1 " + kind), `every distinct cite class must be surfaced; missing ${kind} in:\n${out.slice(0, 500)}`);
+  }
+  // still bounded: not all 28 li inlined, and a count marker is present
+  const liCount = (out.match(/<li/g) || []).length;
+  assert.ok(liCount < 28, `run must collapse, got ${liCount} <li>`);
+  assert.match(out, /more/, "expected per-shape / tail count markers");
 });
 
 test("budgets a long run of LEAF siblings with varying classes (code tokens)", () => {

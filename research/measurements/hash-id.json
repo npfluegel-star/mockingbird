@@ -1,6 +1,8 @@
 {
   "site": "hash-id",
   "path": "/profiles",
+  "auth_aware": false,
+  "auth_only_fields": [],
   "hidden_total": 5,
   "probeable_count": 4,
   "unprobeable_count": 1,
@@ -31,7 +33,7 @@
       "probeClass": "probeable",
       "type": "ignored-input",
       "ownTruthVerdict": "confirmed",
-      "evidence": "sent id=SENT-0uv0tu228, stored 1"
+      "evidence": "sent id=SENT-9y5fa0254, stored 1"
     },
     "hi-email-unique": {
       "probeClass": "probeable",
@@ -43,13 +45,13 @@
       "probeClass": "probeable",
       "type": "transform",
       "ownTruthVerdict": "confirmed",
-      "evidence": "input \"MiXeD-0uv0tu238@ExAmple.CO\" stored transformed as \"mixed-0uv0tu238@example.co\""
+      "evidence": "input \"MiXeD-9y5fa0264@ExAmple.CO\" stored transformed as \"mixed-9y5fa0264@example.co\""
     },
     "hi-slug-servercontrolled": {
       "probeClass": "probeable",
       "type": "ignored-input",
       "ownTruthVerdict": "confirmed",
-      "evidence": "sent slug=SENT-0uv0tu241, stored sha256:b6f6654c4ad1bb78"
+      "evidence": "sent slug=SENT-9y5fa0267, stored sha256:95f90d27809b0d61"
     },
     "hi-slug-derivation": {
       "probeClass": "un-probeable",

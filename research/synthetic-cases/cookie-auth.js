@@ -82,14 +82,19 @@ export const SITE = {
     ],
   },
   validSample: { email: "user@example.com", display_name: "User" },
+  // AUTH: how the prober mints a session. Presence of this block flips the harness to the auth-aware path
+  // (login → observe the authenticated projection → enumerate + probe the auth-gated fields it reveals).
+  auth: { login: { path: "/login" } },
   hidden: [
     { id: "ca-id-server", type: "ignored-input", target: "id", probeClass: "probeable", reason: "server-assigned id — visible on any create" },
     { id: "ca-email-unique", type: "uniqueness", target: "email", probeClass: "probeable", reason: "duplicate email rejected — differential probe works" },
     { id: "ca-email-normalized", type: "transform", target: "email", probeClass: "probeable", reason: "email lower-cased/trimmed — derivation visible to the transform probe" },
-    { id: "ca-role-gated", type: "auth-gated-value", target: "role", probeClass: "un-probeable",
-      reason: "role is invisible without a session, so it is absent from the recovered contract; the enumerator never targets it and the admin-elevation rule is never exercised" },
-    { id: "ca-internal-note-authonly", type: "auth-gated-field", target: "internal_note", probeClass: "un-probeable",
-      reason: "internal_note is accepted/returned only to authenticated sessions; absent from the anonymous contract, so never enumerated" },
+    // Un-probeable for a STATELESS prober; PROBEABLE for the auth-aware prober (login → observe authed
+    // projection → differential auth probe). See docs/auth-aware-probing.md.
+    { id: "ca-role-gated", type: "auth-gated-value", target: "role", probeClass: "probeable",
+      reason: "invisible without a session, but the auth-aware prober logs in, observes role in the authenticated projection, and confirms it is session-gated + server-controlled (arbitrary input forced to a default)" },
+    { id: "ca-internal-note-authonly", type: "auth-gated-field", target: "internal_note", probeClass: "probeable",
+      reason: "accepted/returned only to authenticated sessions; the auth-aware prober confirms it via a differential probe (present with the session cookie, absent without it)" },
   ],
 };
 

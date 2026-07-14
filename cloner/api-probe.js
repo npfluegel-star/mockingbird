@@ -25,7 +25,10 @@ import { authHeadersFromStorageState } from "./lib/authheaders.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // hosts that are explicitly safe to send writes to (designed sandboxes that don't persist).
-const SAFE_SANDBOX = [/(^|\.)jsonplaceholder\.typicode\.com$/i, /(^|\.)reqres\.in$/i, /(^|\.)dummyjson\.com$/i];
+// public API sandboxes whose PURPOSE is CRUD testing — writing to them is their intended use
+// (most simulate writes without persisting; restful-api.dev / restful-booker persist but are
+// explicitly public test sandboxes). Never add a real company's production host here.
+const SAFE_SANDBOX = [/(^|\.)jsonplaceholder\.typicode\.com$/i, /(^|\.)reqres\.in$/i, /(^|\.)dummyjson\.com$/i, /(^|\.)fakestoreapi\.com$/i, /(^|\.)restful-api\.dev$/i, /(^|\.)restful-booker\.herokuapp\.com$/i];
 
 function parseArgs(argv) {
   const a = { spec: path.join(__dirname, "..", "clonespec"), base: null, targetCmd: null, out: null, allowMutations: false, auth: null, authorized: false, throttle: 300, maxRequests: 500 };
@@ -40,6 +43,8 @@ function parseArgs(argv) {
     else if (k === "--authorized") a.authorized = true;
     else if (k === "--throttle") a.throttle = Number(argv[++i]);
     else if (k === "--max-requests") a.maxRequests = Number(argv[++i]);
+    else if (k === "--roles") a.roles = argv[++i];
+    else if (k === "--fast") a.fast = true;
   }
   if (!a.out) a.out = path.join(a.spec, "api-suite.json");
   // --target-cmd is an isolated throwaway instance → mutations are inherently safe there.
@@ -66,7 +71,10 @@ async function main() {
   const args = parseArgs(process.argv);
   const spec = JSON.parse(await fs.readFile(path.join(args.spec, "clonespec.json"), "utf8"));
   const allowMutations = enforceSafety(args);
-  let plan = buildApiProbePlan(spec, { allowMutations });
+  // RBAC: a --roles file maps role name → auth headers, e.g. {"admin":{"Authorization":"Bearer .."}}.
+  const identities = args.roles ? JSON.parse(await fs.readFile(args.roles, "utf8")) : {};
+  const roleNames = Object.keys(identities);
+  let plan = buildApiProbePlan(spec, { allowMutations, roles: roleNames });
   if (plan.length > args.maxRequests) {
     console.warn(`  capping probe plan ${plan.length} → ${args.maxRequests} (--max-requests budget)`);
     plan = plan.slice(0, args.maxRequests);
@@ -79,8 +87,19 @@ async function main() {
   if (args.auth) {
     authHeaders = authHeadersFromStorageState(JSON.parse(await fs.readFile(args.auth, "utf8")), args.base || undefined);
     console.log(`  auth: ${Object.keys(authHeaders).join(", ") || "(none extracted)"} from ${args.auth}`);
+  } else if (roleNames.length) {
+    // RBAC: run the base CRUD/discovery lifecycle under the PRIVILEGED role (convention: first) so
+    // create/update/delete succeed and the row shape + rules can be recovered; RBAC probes override
+    // the identity per step to map the matrix.
+    authHeaders = identities[roleNames[0]] || {};
+    console.log(`  base auth = role '${roleNames[0]}' (privileged) for the lifecycle; probing roles: ${roleNames.join(", ")}`);
   }
-  const run = (baseURL) => runApiPlan(baseURL, plan, { throttleMs: args.base && !args.targetCmd ? args.throttle : 0, authHeaders });
+  // --fast runs the INDEPENDENT read probes concurrently (deterministic). Gated: only drop the
+  // politeness throttle on an owned/isolated/authorized target — a third party keeps its rate-limit.
+  const fastOk = args.fast && (args.targetCmd || args.authorized || !args.base);
+  const concurrency = fastOk ? 8 : 1;
+  const throttleMs = fastOk ? 0 : (args.base && !args.targetCmd ? args.throttle : 0);
+  const run = (baseURL) => runApiPlan(baseURL, plan, { throttleMs, authHeaders, identities, concurrency });
   let results;
   if (args.targetCmd) {
     console.log(`Running full plan against a fresh isolated instance: ${args.targetCmd}`);
@@ -95,6 +114,7 @@ async function main() {
 
   const invariants = inferInvariants(results);
   const { discovered, coverage } = analyzeProbeResults(results);
+  if (discovered.rbac) discovered.rbac.identities = identities; // token→role map for the compiler
   const suite = { spec: path.relative(path.dirname(args.out), args.spec), generatedBy: "api-probe", steps: results, invariants, discovered, coverage };
   const json = JSON.stringify(suite, null, 2);
   await fs.writeFile(args.out, json);

@@ -1,6 +1,8 @@
 {
   "site": "geo-gate",
   "path": "/shipments",
+  "auth_aware": false,
+  "auth_only_fields": [],
   "hidden_total": 5,
   "probeable_count": 4,
   "unprobeable_count": 1,
@@ -31,7 +33,7 @@
       "probeClass": "probeable",
       "type": "ignored-input",
       "ownTruthVerdict": "confirmed",
-      "evidence": "sent id=SENT-0uv0tu302, stored 1"
+      "evidence": "sent id=SENT-9y5fa0328, stored 1"
     },
     "gg-email-unique": {
       "probeClass": "probeable",
@@ -43,7 +45,7 @@
       "probeClass": "probeable",
       "type": "transform",
       "ownTruthVerdict": "confirmed",
-      "evidence": "input \"MiXeD-0uv0tu312@ExAmple.CO\" stored transformed as \"mixed-0uv0tu312@example.co\""
+      "evidence": "input \"MiXeD-9y5fa0338@ExAmple.CO\" stored transformed as \"mixed-9y5fa0338@example.co\""
     },
     "gg-shipping-servercontrolled": {
       "probeClass": "probeable",

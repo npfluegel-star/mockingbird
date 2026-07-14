@@ -4,7 +4,8 @@
 import fs from "node:fs";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
-import { inferType, mergeTypes, normalizePath, renderType, isAppEndpoint, isDataEndpoint } from "../../cloner/lib/infer.js";
+import { inferType, mergeTypes, normalizePath, renderType, isAppEndpoint, isDataEndpoint, isFirstParty } from "../../cloner/lib/infer.js";
+import { posSuffix } from "../../cloner/lib/positions.js";
 
 // ---- structural: compare component-tree shape (tags + class selectors + text) ----
 
@@ -176,15 +177,6 @@ const SVG_NOISE_PROPS = new Set([
 // positional value (last-row border removal) makes the selector multi-valued and gets
 // skipped on multi-row screens; bucketing keeps each context single-valued and graded,
 // and golden/clone bucket identically so they compare apples-to-apples.
-function posSuffix(isFirst, isLast, parentIsFirst, parentIsLast) {
-  const t = [];
-  if (isFirst) t.push("sf");
-  if (isLast) t.push("sl");
-  if (parentIsFirst) t.push("pf");
-  if (parentIsLast) t.push("pl");
-  return t.length ? "@" + t.join(",") : "";
-}
-
 // selector(+position) -> prop -> Set(distinct resolved values seen across the tree)
 function collectValueSets(tree) {
   const map = new Map();
@@ -244,13 +236,26 @@ export function styleTokenDiff(goldenTree, cloneTree, opts = {}) {
       if (!ok) mismatches.push({ selector: sel, prop: p, golden: want, clone: [...cset].join(" | ") });
     }
   }
+  // per-property histogram + flat-vs-context split so the true style tail is MEASURABLE (the
+  // example list below is truncated; these counts are not). "context" = the clone bucket holds
+  // multiple values (X | Y) where golden is single — the flat-model residual; "flat" = the clone
+  // emitted one wrong value (an in-principle fixable recovery miss).
+  const byProp = {};
+  let flat = 0, context = 0;
+  for (const m of mismatches) {
+    byProp[m.prop] = (byProp[m.prop] || 0) + 1;
+    if (String(m.clone).includes(" | ")) context++; else flat++;
+  }
   return {
     layer: "style-token",
     pass: mismatches.length === 0,
     score: round(compared ? 1 - mismatches.length / compared : 1),
     comparedProps: compared,
-    mismatches: mismatches.slice(0, 15),
-    missingSelectors: missingSelectors.slice(0, 10),
+    mismatchCount: mismatches.length,
+    byProp,
+    split: { flat, context },
+    mismatches: mismatches.slice(0, 200),
+    missingSelectors: missingSelectors.slice(0, 40),
   };
 }
 
@@ -319,10 +324,13 @@ export function regionVisualDiff(goldenTree, goldenPath, clonePath, opts = {}) {
 
 // ---- behavioral / data: same calls, same status, compatible response shapes ----
 
-function shapeOf(entries) {
+function shapeOf(entries, primaryHost) {
   // key: METHOD normalizedPath -> { statuses:Set, responseShape per status }
   const m = new Map();
   for (const e of entries) {
+    // first-party only: a localhost clone reproduces the site's OWN calls, never cross-origin
+    // third-party infra (consent CMPs, embeds, CDN blobs, ad/analytics) — those must not sink behav
+    if (!isFirstParty(e.host, primaryHost)) continue;
     if (!isAppEndpoint(e.url, e.host) || !isDataEndpoint(e)) continue; // ignore assets/i18n/analytics a clone never fires
     const { path } = normalizePath(e.url);
     const key = `${e.method} ${path}`;
@@ -338,9 +346,12 @@ function shapeOf(entries) {
   return m;
 }
 
-export function behavioralDiff(goldenNet, cloneNet) {
-  const g = shapeOf(goldenNet);
-  const c = shapeOf(cloneNet);
+export function behavioralDiff(goldenNet, cloneNet, primaryHost) {
+  // Only the GOLDEN is first-party-filtered (it defines the expected contract): drop the original's
+  // cross-origin third-party calls. The CLONE is captured against localhost, so all its calls are
+  // same-origin by construction — first-party-filtering them would wrongly drop its own traffic.
+  const g = shapeOf(goldenNet, primaryHost);
+  const c = shapeOf(cloneNet, null);
   const failures = [];
   for (const [key, grec] of g) {
     const crec = c.get(key);

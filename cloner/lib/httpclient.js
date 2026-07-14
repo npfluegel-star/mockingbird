@@ -11,8 +11,10 @@
 import http from "node:http";
 import https from "node:https";
 
-export function request(baseURL, { method = "GET", path = "/", headers = {}, body } = {}) {
-  const url = new URL(path, baseURL);
+export function request(baseURL, { method = "GET", path = "/", headers = {}, body } = {}, _depth = 0) {
+  // JOIN base + path preserving the base's own path prefix (real APIs live under /api/v2, etc.).
+  // `new URL("/x", "https://h/api/v2")` would WRONGLY drop /api/v2 (absolute path replaces it).
+  const url = new URL(String(baseURL).replace(/\/+$/, "") + "/" + String(path).replace(/^\/+/, ""));
   const lib = url.protocol === "https:" ? https : http;
 
   let payload = null;
@@ -37,6 +39,12 @@ export function request(baseURL, { method = "GET", path = "/", headers = {}, bod
         res.setEncoding("utf8");
         res.on("data", (c) => (raw += c));
         res.on("end", () => {
+          // follow redirects on safe (GET/HEAD) requests — real APIs 301 http→https or to a
+          // trailing slash (e.g. gutendex /books → /books/). Bounded to avoid loops.
+          if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && _depth < 5 && (method === "GET" || method === "HEAD")) {
+            const loc = new URL(res.headers.location, url).toString();
+            return resolve(request(loc, { method, headers, body }, _depth + 1));
+          }
           let parsed = raw;
           if (ct.includes("application/json")) {
             try {

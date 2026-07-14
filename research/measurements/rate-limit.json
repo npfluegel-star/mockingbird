@@ -1,6 +1,8 @@
 {
   "site": "rate-limit",
   "path": "/tickets",
+  "auth_aware": false,
+  "auth_only_fields": [],
   "hidden_total": 4,
   "probeable_count": 3,
   "unprobeable_count": 1,
@@ -30,7 +32,7 @@
       "probeClass": "probeable",
       "type": "ignored-input",
       "ownTruthVerdict": "confirmed",
-      "evidence": "sent id=SENT-0uv0tu59, stored 1"
+      "evidence": "sent id=SENT-9y5fa085, stored 1"
     },
     "rl-email-unique": {
       "probeClass": "probeable",
@@ -42,7 +44,7 @@
       "probeClass": "probeable",
       "type": "transform",
       "ownTruthVerdict": "confirmed",
-      "evidence": "input \"MiXeD-0uv0tu69@ExAmple.CO\" stored transformed as \"mixed-0uv0tu69@example.co\""
+      "evidence": "input \"MiXeD-9y5fa095@ExAmple.CO\" stored transformed as \"mixed-9y5fa095@example.co\""
     },
     "rl-throttle": {
       "probeClass": "un-probeable",

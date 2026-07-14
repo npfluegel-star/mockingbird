@@ -37,6 +37,19 @@ export function inferInvariants(golden) {
   if (golden.find((r) => /invalid|bad-email|bad-status/.test(r.name))) candidates.push({ kind: "invalid-rejected", desc: "invalid input is rejected with a 4xx" });
   // server-derived fields (slug=slugify(name), …) confirmed by input→output correlation
   for (const cf of detectComputedFields(golden)) candidates.push({ kind: "computed-field", desc: `${cf.field} = ${cf.transform}(${cf.from})`, ...cf });
+  // aggregate rollups: a parent field that grew by 2 after adding 2 children is count(children)
+  for (const s of golden) {
+    if (!s.discover || s.discover.kind !== "aggregate") continue;
+    const suffix = s.name.split("agg-read2-")[1];
+    const read0 = golden.find((x) => x.name.endsWith("agg-read0-" + suffix));
+    const before = (read0 && read0.response.body) || {}, after = (s.response.body) || {};
+    for (const k of Object.keys(after)) if (typeof after[k] === "number" && typeof before[k] === "number" && after[k] - before[k] === 2) candidates.push({ kind: "aggregate", suffix, field: k, child: s.discover.child, desc: `${k} = count(${s.discover.child})` });
+  }
+  // query semantics: pagination + sort (per resource) — value-level, so graded here not by shape
+  for (const col of [...new Set(golden.filter((r) => /:(page-limit|sort-asc)$/.test(r.name)).map((r) => r.name.split(":")[0]))]) {
+    candidates.push({ kind: "paginate", col, desc: `${col} list honors ?limit/?offset` });
+    if (golden.find((r) => r.name === `${col}:sort-asc`)) candidates.push({ kind: "sort", col, field: (golden.find((r) => r.name === `${col}:sort-asc`).discover || {}).field, desc: `${col} list honors ?sort/?order` });
+  }
   // keep only behaviors the golden ACTUALLY exhibits (observed, not assumed)
   return candidates.filter((inv) => checkInvariant(inv, golden) === null);
 }
@@ -73,6 +86,23 @@ function checkInvariant(inv, cand) {
         if (want !== undefined && String(c.response.body[inv.field]) !== want) return { kind: "computed-field", detail: `${inv.field}: want ${inv.transform}(${inv.from})=${want}, got ${c.response.body[inv.field]}` };
       }
       return null;
+    }
+    case "paginate": {
+      const arrOf = (b) => (b && typeof b === "object" ? Object.values(b).find(Array.isArray) || [] : []);
+      const listS = cand.find((r) => r.name === `${inv.col}:list`), pl = cand.find((r) => r.name === `${inv.col}:page-limit`);
+      const full = arrOf(listS?.response.body).length, paged = arrOf(pl?.response.body).length;
+      return full > 2 && paged <= 2 && paged < full ? null : { kind: "paginate", detail: `${inv.col} ?limit=2 returned ${paged} of ${full} (pagination not honored)` };
+    }
+    case "sort": {
+      const arrOf = (b) => (b && typeof b === "object" ? Object.values(b).find(Array.isArray) || [] : []);
+      const f = inv.field;
+      const a = arrOf(cand.find((r) => r.name === `${inv.col}:sort-asc`)?.response.body), d = arrOf(cand.find((r) => r.name === `${inv.col}:sort-desc`)?.response.body);
+      const ordered = (arr, dir) => arr.every((x, i) => i === 0 || (dir === "asc" ? x[f] >= arr[i - 1][f] : x[f] <= arr[i - 1][f]));
+      return a.length > 1 && ordered(a, "asc") && ordered(d, "desc") && String(a[0]?.[f]) !== String(d[0]?.[f]) ? null : { kind: "sort", detail: `${inv.col} not ordered by ${f} (sort not honored)` };
+    }
+    case "aggregate": {
+      const b = (cand.find((r) => r.name.endsWith("agg-read0-" + inv.suffix))?.response.body) || {}, a = (cand.find((r) => r.name.endsWith("agg-read2-" + inv.suffix))?.response.body) || {};
+      return a[inv.field] - b[inv.field] === 2 ? null : { kind: "aggregate", detail: `${inv.field} grew by ${a[inv.field] - b[inv.field]} not 2 after adding 2 ${inv.child}` };
     }
     default:
       return null;

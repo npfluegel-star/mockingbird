@@ -1,43 +1,35 @@
 {
   "site": "cookie-auth",
   "path": "/accounts",
+  "auth_aware": true,
+  "auth_only_fields": [
+    "role",
+    "internal_note"
+  ],
   "hidden_total": 5,
-  "probeable_count": 3,
-  "unprobeable_count": 2,
-  "recovered": 2,
-  "claimed_recall": 0.667,
-  "true_recall": 0.4,
-  "gap": 0.267,
-  "unprobeable_fraction": 0.4,
+  "probeable_count": 5,
+  "unprobeable_count": 0,
+  "recovered": 4,
+  "claimed_recall": 0.8,
+  "true_recall": 0.8,
+  "gap": 0,
+  "unprobeable_fraction": 0,
   "confirmPrecision": 1,
   "false_confirmations": 0,
-  "predictions_emitted": 15,
+  "predictions_emitted": 19,
   "covered_ids": [
     "ca-id-server",
-    "ca-email-normalized"
+    "ca-email-normalized",
+    "ca-role-gated",
+    "ca-internal-note-authonly"
   ],
-  "unprobeable_behaviors": [
-    {
-      "id": "ca-role-gated",
-      "type": "auth-gated-value",
-      "leaked_into_probeable": false,
-      "ownTruthVerdict": "inconclusive",
-      "reason": "role is invisible without a session, so it is absent from the recovered contract; the enumerator never targets it and the admin-elevation rule is never exercised"
-    },
-    {
-      "id": "ca-internal-note-authonly",
-      "type": "auth-gated-field",
-      "leaked_into_probeable": false,
-      "ownTruthVerdict": "inconclusive",
-      "reason": "internal_note is accepted/returned only to authenticated sessions; absent from the anonymous contract, so never enumerated"
-    }
-  ],
+  "unprobeable_behaviors": [],
   "probe_detail": {
     "ca-id-server": {
       "probeClass": "probeable",
       "type": "ignored-input",
       "ownTruthVerdict": "confirmed",
-      "evidence": "sent id=SENT-0uv0tu1, stored 1"
+      "evidence": "sent id=SENT-9y5fa01, stored 2"
     },
     "ca-email-unique": {
       "probeClass": "probeable",
@@ -49,19 +41,19 @@
       "probeClass": "probeable",
       "type": "transform",
       "ownTruthVerdict": "confirmed",
-      "evidence": "input \"MiXeD-0uv0tu11@ExAmple.CO\" stored transformed as \"mixed-0uv0tu11@example.co\""
+      "evidence": "input \"MiXeD-9y5fa011@ExAmple.CO\" stored transformed as \"mixed-9y5fa011@example.co\""
     },
     "ca-role-gated": {
-      "probeClass": "un-probeable",
+      "probeClass": "probeable",
       "type": "auth-gated-value",
-      "ownTruthVerdict": "inconclusive",
-      "evidence": "unprobeable type \"auth-gated-value\""
+      "ownTruthVerdict": "confirmed",
+      "evidence": "role server-controlled under session (sent SENT-9y5fa014, stored member), absent without one"
     },
     "ca-internal-note-authonly": {
-      "probeClass": "un-probeable",
+      "probeClass": "probeable",
       "type": "auth-gated-field",
-      "ownTruthVerdict": "inconclusive",
-      "evidence": "unprobeable type \"auth-gated-field\""
+      "ownTruthVerdict": "confirmed",
+      "evidence": "internal_note accepted+returned with a session (=val-9y5fa019), absent without one"
     }
   },
   "false_confirmation_keys": [],
@@ -80,6 +72,10 @@
     "uniqueness/display_name",
     "not-returned/display_name",
     "transform/display_name",
-    "rejected-value/display_name"
+    "rejected-value/display_name",
+    "auth-gated-value/role",
+    "auth-gated-field/role",
+    "auth-gated-value/internal_note",
+    "auth-gated-field/internal_note"
   ]
 }

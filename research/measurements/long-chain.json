@@ -1,6 +1,8 @@
 {
   "site": "long-chain",
   "path": "/threads",
+  "auth_aware": false,
+  "auth_only_fields": [],
   "hidden_total": 5,
   "probeable_count": 3,
   "unprobeable_count": 2,
@@ -37,7 +39,7 @@
       "probeClass": "probeable",
       "type": "ignored-input",
       "ownTruthVerdict": "confirmed",
-      "evidence": "sent id=SENT-0uv0tu152, stored 1"
+      "evidence": "sent id=SENT-9y5fa0178, stored 1"
     },
     "lc-email-unique": {
       "probeClass": "probeable",
@@ -49,7 +51,7 @@
       "probeClass": "probeable",
       "type": "transform",
       "ownTruthVerdict": "confirmed",
-      "evidence": "input \"MiXeD-0uv0tu162@ExAmple.CO\" stored transformed as \"mixed-0uv0tu162@example.co\""
+      "evidence": "input \"MiXeD-9y5fa0188@ExAmple.CO\" stored transformed as \"mixed-9y5fa0188@example.co\""
     },
     "lc-transition-lock": {
       "probeClass": "un-probeable",
