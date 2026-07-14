@@ -65,7 +65,7 @@ function buildDomTreeInPage(styleProps) {
 
 // Attaches a network collector to a page; returns an array that fills with one entry
 // per response (request method/url/body + response status/contentType/body).
-function attachNetworkCollector(page) {
+export function attachNetworkCollector(page) {
   const entries = [];
   page.on("response", async (response) => {
     try {

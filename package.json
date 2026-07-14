@@ -2,14 +2,19 @@
   "name": "mockingbird",
   "version": "0.1.0",
   "private": true,
-  "description": "Observation-driven app cloner with a conformance loop",
+  "description": "Outside-in recovery toolkit — clone, mock, eject, and drift-check any web API, read-only",
   "type": "module",
+  "bin": {
+    "mockingbird": "cloner/cli.js"
+  },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "mockingbird": "node cloner/cli.js"
   },
   "dependencies": {
     "pixelmatch": "^6.0.0",
     "playwright": "^1.49.0",
-    "pngjs": "^7.0.0"
+    "pngjs": "^7.0.0",
+    "yaml": "^2.9.0"
   }
 }

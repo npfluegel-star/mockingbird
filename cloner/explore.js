@@ -15,6 +15,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { settleContent, scrollToLoad } from "./lib/recorder.js";
+import { loadRobots, UA } from "./lib/robots.js";
+import { MIN_THROTTLE_MS, writeSafetyManifest, isOwnedHost } from "./lib/guardrails.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let scrollMode = false; // set from --scroll; trigger lazy/infinite-scroll loading on each visit
@@ -162,6 +164,16 @@ async function main() {
     ...(args.auth ? { storageState: args.auth } : {}),
   });
 
+  // GUARDRAILS: honor robots.txt + a Crawl-delay-aware politeness floor when crawling a third party.
+  const robots = await loadRobots(args.base, UA);
+  const crawlThrottle = Math.max(args.throttle, robots.crawlDelay ? robots.crawlDelay * 1000 : 0, robots.present ? MIN_THROTTLE_MS : args.throttle);
+  if (robots.present) console.log(`  guardrails: robots.txt honored${robots.crawlDelay ? ` (crawl-delay ${robots.crawlDelay}s)` : ""} | crawl throttle ${crawlThrottle}ms`);
+  try {
+    const host = new URL(args.base).host;
+    const owned = isOwnedHost(host, { owned: args.allowMutations || args.allowDelete });
+    writeSafetyManifest(path.dirname(args.out), { base: args.base, host, mode: owned ? "owned-deep" : "read-only-observation", robots, throttleMs: crawlThrottle, owned });
+  } catch {}
+
   const seen = new Set(); // route TEMPLATE keys already captured
   let clickProbes = 0; // global click-probe budget (each is a live page load — keep bounded)
   const CLICK_BUDGET = 16;
@@ -181,12 +193,15 @@ async function main() {
   // the product-detail route was ever visited).
   while (queue.length && seen.size < args.maxStates) {
     const item = queue.shift();
+    // robots gate: skip any path the site disallows for automated agents
+    const rp = (() => { try { return new URL(item.path, args.base).pathname; } catch { return item.path; } })();
+    if (!robots.allow(rp)) { skipped.push({ path: item.path, reason: "disallowed by robots.txt" }); continue; }
     // fresh page per visit so each goto is a full load (avoids same-document hash races)
     const page = await context.newPage();
     let st;
     try {
       await gotoPath(page, args.base, item.path);
-      if (args.throttle) await page.waitForTimeout(args.throttle);
+      if (crawlThrottle) await page.waitForTimeout(crawlThrottle);
       st = await page.evaluate(pageStateInPage);
     } catch (e) {
       skipped.push({ path: item.path, reason: "evaluate failed: " + e.message });

@@ -40,12 +40,17 @@ export function mergeTypes(a, b) {
   return { oneOf: [a, b] };
 }
 
-// Normalize a request path: strip query, replace numeric id segments with :id.
+// Normalize a request path: strip query, replace id segments with :id — numeric ids AND string ids
+// (UUIDs, long hex/base36 slugs) so real APIs keyed by UUID (e.g. /breweries/<uuid>) group correctly.
+const idSeg = (seg) =>
+  /^\d+$/.test(seg) || // numeric
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg) || // uuid
+  /^[0-9a-f]{16,}$/i.test(seg); // long hex id
 export function normalizePath(rawPath) {
   const [p, q] = rawPath.split("?");
   const norm = p
     .split("/")
-    .map((seg) => (/^\d+$/.test(seg) ? ":id" : seg))
+    .map((seg) => (idSeg(seg) ? ":id" : seg))
     .join("/");
   const query = q ? [...new URLSearchParams(q).keys()] : [];
   return { path: norm, query };
@@ -62,6 +67,26 @@ const AD_HOSTS = [
   "buysellads.com", "carbonads.net", "carbonads.com", "adzerk.net", "media.net",
 ];
 
+// Registrable domain (eTLD+1, approximated as the last two labels) of a host. Good enough to
+// tell webscraper.io from app.termly.io / www.youtube-nocookie.com / *.cloudfront.net; the
+// rare multi-label public suffix (co.uk) is not worth a full public-suffix list here.
+function registrableDomain(host) {
+  const h = String(host || "").toLowerCase().replace(/:\d+$/, "");
+  const labels = h.split(".").filter(Boolean);
+  return labels.length <= 2 ? h : labels.slice(-2).join(".");
+}
+
+// Is `host` first-party to the captured page (same registrable domain as `primaryHost`)? An
+// IP-clean clone served from localhost reproduces only the site's OWN (same-site) calls — every
+// cross-origin call (consent CMPs like Termly, YouTube/embed telemetry, CDN config blobs, ad +
+// analytics infra) is third-party the clone never fires, so it must not count toward the
+// behavioral grade. When either host is unknown (older captures omit host) we can't decide
+// first-party-ness, so we don't filter on this axis (the path/AD_HOSTS heuristics still apply).
+export function isFirstParty(host, primaryHost) {
+  if (!host || !primaryHost) return true;
+  return registrableDomain(host) === registrableDomain(primaryHost);
+}
+
 // Is this a real APP API endpoint, vs static assets / i18n bundles / CDN + analytics + AD
 // infra? Shared so the API contract, the per-screen call list, AND the behavioral grader all
 // agree — otherwise a site's ad/analytics beacons (which a clone never fires) sink the
@@ -77,6 +102,11 @@ export function isAppEndpoint(urlPath, host) {
   if (/\/(assets|i18n|locales?|static)\//i.test(p)) return false; // bundles, translations
   if (/\.(js|mjs|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|map|json)$/i.test(p)) return false; // asset/data files
   if (/\/(rum|analytics|telemetry|beacon|collect|pixel|gtag|gtm)(\/|$)/i.test(p)) return false; // analytics
+  // FIRST-PARTY infra a static IP-clean clone never fires: session/auth checks (`whoami`), ad
+  // services (MDN `pong`), heartbeats, CSP reports. These are same-origin so the host filter can't
+  // catch them, and they're not the site's DATA/content surface — counting them floors behavioral
+  // (surfaced by MDN: GET /api/v1/whoami + POST /pong/get).
+  if (/\/(whoami|pong|heartbeat|csp[-_]?report|session-?check)(\/|$)/i.test(p)) return false;
   // ad / tracking / real-time-transport paths (Google ad event-log `/el/…`, sodar, pagead,
   // doubleclick, gen_204 beacons, socket.io polling) — not a site's own REST surface.
   if (/\/(ads|adservice|pagead|sodar|getconfig|gampad|adview|gen_204|dbm|videoplayback|doubleclick|googlesyndication|googleadservices|socket\.io)(\/|$)/i.test(p)) return false;
@@ -165,7 +195,10 @@ export function renderType(t) {
   if (t === undefined) return "unknown";
   if (typeof t === "string") return t;
   if (t.kind === "array") return `${renderType(t.of)}[]`;
-  if (t.kind === "object") return "{ " + Object.entries(t.fields).map(([k, v]) => `${k}: ${renderType(v)}`).join(", ") + " }";
+  // sort keys so the rendered shape is object-key-ORDER-insensitive — key order is not a contract
+  // (an error body {status,email} and {email,status} are the same shape), and comparing rendered
+  // strings would otherwise flag a spurious divergence.
+  if (t.kind === "object") return "{ " + Object.entries(t.fields).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `${k}: ${renderType(v)}`).join(", ") + " }";
   if (t.nullable) return `${renderType(t.type)} | null`;
   if (t.oneOf) return t.oneOf.map(renderType).join(" | ");
   return "unknown";

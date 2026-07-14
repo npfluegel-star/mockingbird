@@ -50,6 +50,18 @@ test("isDataEndpoint drops framework navigation/RSC prefetches, keeps real data 
   assert.equal(isDataEndpoint({ url: "/api/contacts", contentType: "application/json", responseBody: { errors: {} } }), true);
 });
 
+test("drops first-party infra a static clone never fires (session/ad/heartbeat)", () => {
+  // surfaced by MDN: these are same-origin (first-party host) so the host filter can't catch them,
+  // but a static IP-clean clone never runs the JS that fires a session check or ad request.
+  assert.equal(isAppEndpoint("/api/v1/whoami", "developer.mozilla.org"), false);
+  assert.equal(isAppEndpoint("/pong/get", "developer.mozilla.org"), false);
+  assert.equal(isAppEndpoint("/heartbeat"), false);
+  assert.equal(isAppEndpoint("/csp-report"), false);
+  // but genuine content APIs that merely live under similar paths are kept
+  assert.equal(isAppEndpoint("/api/v1/articles"), true);
+  assert.equal(isAppEndpoint("/api/pongshop/items"), true); // "pong" only as a substring, not a segment
+});
+
 test("still drops assets and the original analytics patterns", () => {
   assert.equal(isAppEndpoint("/assets/app.js"), false);
   assert.equal(isAppEndpoint("/main.css"), false);

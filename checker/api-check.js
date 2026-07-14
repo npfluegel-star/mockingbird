@@ -67,8 +67,15 @@ async function main() {
     console.log("(no api-suite manifest — grading without integrity check)");
   }
 
-  const plan = buildApiProbePlan(spec, { allowMutations: true });
-  const run = (baseURL) => runApiPlan(baseURL, plan);
+  // rebuild the SAME plan the golden used — including RBAC role probes — reading the role→auth map
+  // the probe stored in the suite, so the replay steps align 1:1 for grading.
+  const identities = (suite.discovered && suite.discovered.rbac && suite.discovered.rbac.identities) || {};
+  const roleNames = Object.keys(identities);
+  const plan = buildApiProbePlan(spec, { allowMutations: true, roles: roleNames });
+  // base auth = the privileged (first) role, matching how the golden suite was probed, so the base
+  // CRUD lifecycle replays identically; RBAC steps carry their own identity.
+  const authHeaders = roleNames.length ? identities[roleNames[0]] || {} : {};
+  const run = (baseURL) => runApiPlan(baseURL, plan, { identities, authHeaders });
   let candidate;
   if (args.targetCmd) {
     console.log(`Grading candidate (fresh isolated instance): ${args.targetCmd}`);

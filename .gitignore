@@ -16,3 +16,6 @@ __pycache__/
 # transient capture runs — regenerable. Keep ONLY the golden oracle (captures/original).
 captures/*
 !captures/original/
+
+# generated deployable backend (compile-backend output — regenerable)
+clone-api/

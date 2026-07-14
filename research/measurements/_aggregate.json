@@ -3,16 +3,16 @@
   "sites": 7,
   "pooled": {
     "hidden_total": 34,
-    "probeable": 24,
-    "unprobeable": 10,
-    "recovered": 17
+    "probeable": 26,
+    "unprobeable": 8,
+    "recovered": 19
   },
-  "aggregate_claimed_recall": 0.708,
-  "aggregate_true_recall": 0.5,
-  "aggregate_undercount": 0.208,
-  "aggregate_unprobeable_fraction": 0.294,
+  "aggregate_claimed_recall": 0.731,
+  "aggregate_true_recall": 0.559,
+  "aggregate_undercount": 0.172,
+  "aggregate_unprobeable_fraction": 0.235,
   "worst_case": {
-    "site": "cookie-auth",
+    "site": "referrer-gate",
     "gap": 0.267,
     "true_recall": 0.4
   },
@@ -20,12 +20,12 @@
   "per_site": [
     {
       "site": "cookie-auth",
-      "claimed_recall": 0.667,
-      "true_recall": 0.4,
-      "gap": 0.267,
+      "claimed_recall": 0.8,
+      "true_recall": 0.8,
+      "gap": 0,
       "hidden_total": 5,
-      "probeable": 3,
-      "unprobeable": 2
+      "probeable": 5,
+      "unprobeable": 0
     },
     {
       "site": "rate-limit",

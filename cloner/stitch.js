@@ -84,7 +84,11 @@ http.createServer(function(req, res){
 
 export async function stitch(siteDir) {
   const stylesheet = JSON.parse(await fs.readFile(path.join(siteDir, "clonespec", "stylesheet.json"), "utf8"));
-  const css = compileCss(stylesheet);
+  // Embed the FULL compiled CSS — no rule budget. The MAX_CSS_RULES cap exists only to keep the
+  // ONE-SHOT agent brief small; the stitcher embeds CSS deterministically (no agent ever reads
+  // it), so capping here would only drop real rules and sink the style-token grade on large
+  // design systems (e.g. Wikipedia's >900-rule sheet).
+  const css = compileCss(stylesheet, Infinity);
   const cloneDir = path.join(siteDir, "clone");
   await fs.mkdir(path.join(cloneDir, "units"), { recursive: true });
   await fs.writeFile(path.join(cloneDir, "styles.css"), css);

@@ -89,23 +89,113 @@ export function detectComputedFields(steps) {
   return out;
 }
 
-export function analyzeProbeResults(steps) {
-  const discovered = { required: [], optional: [], enums: {}, foreignKeys: [], unique: [] };
+const resourceOf = (step) => (step.name && step.name.includes(":") ? step.name.split(":")[0] : "");
+
+// analyze the single-field/state/conditional discovery steps for ONE resource
+function analyzeOne(steps) {
+  const d = { required: [], optional: [], enums: {}, foreignKeys: [], unique: [], transitions: {}, conditionals: [] };
+  const requiredSet = new Set();
   for (const s of steps) {
-    const d = s.discover;
-    if (!d) continue;
+    const dk = s.discover; if (!dk) continue;
     const status = s.response ? s.response.status : 0;
     const is422 = status === 422;
     const errFields = errorFieldsOf(s.response && s.response.body);
-    if (d.kind === "required") {
-      (is422 && errFields.includes(d.field) ? discovered.required : discovered.optional).push(d.field);
-    } else if (d.kind === "enum" && is422) {
-      discovered.enums[d.field] = d.domain || [];
-    } else if (d.kind === "fk" && is422 && errFields.includes(d.field)) {
-      if (!discovered.foreignKeys.includes(d.field)) discovered.foreignKeys.push(d.field);
-    } else if (d.kind === "unique" && is422 && errFields.includes(d.field)) {
-      if (!discovered.unique.includes(d.field)) discovered.unique.push(d.field);
+    if (dk.kind === "required") {
+      if (is422 && errFields.includes(dk.field)) { d.required.push(dk.field); requiredSet.add(dk.field); } else d.optional.push(dk.field);
+    } else if (dk.kind === "enum" && is422) { d.enums[dk.field] = dk.domain || []; }
+    else if (dk.kind === "fk" && is422 && errFields.includes(dk.field)) { if (!d.foreignKeys.includes(dk.field)) d.foreignKeys.push(dk.field); }
+    else if (dk.kind === "unique" && is422 && errFields.includes(dk.field)) { if (!d.unique.includes(dk.field)) d.unique.push(dk.field); }
+    else if (dk.kind === "transition") {
+      const allowed = status >= 200 && status < 300;
+      const m = (d.transitions[dk.field] ||= { allowed: {} });
+      (m.allowed[dk.from] ||= []);
+      if (allowed && !m.allowed[dk.from].includes(dk.to)) m.allowed[dk.from].push(dk.to);
     }
+  }
+  for (const s of steps) {
+    const dk = s.discover; if (!dk || dk.kind !== "conditional" || requiredSet.has(dk.field)) continue;
+    const is422 = s.response && s.response.status === 422;
+    if (is422 && errorFieldsOf(s.response && s.response.body).includes(dk.field)) d.conditionals.push({ field: dk.field, whenField: dk.whenField, equals: dk.equals });
+  }
+  return d;
+}
+
+export function analyzeProbeResults(steps) {
+  // group discovery steps by their resource (the `col` prefix in the step name), so a multi-entity
+  // app recovers a SEPARATE rule set per resource. The flat `discovered` is the union (single-
+  // entity back-compat); `discovered.byResource` keys the per-resource rules the compiler needs.
+  const byResource = {};
+  const groups = new Map();
+  for (const s of steps) { if (!s.discover || s.discover.kind === "side-effect") continue; const r = resourceOf(s); (groups.get(r) || groups.set(r, []).get(r)).push(s); }
+  for (const [r, gsteps] of groups) byResource[r] = analyzeOne(gsteps);
+
+  // side-effects (cross-resource cascade): a discover-sideeffect GET on the child returning 404
+  // after the parent delete means deleting the parent cascades. Attribute to the PARENT resource.
+  const sideEffects = [];
+  for (const s of steps) {
+    const dk = s.discover; if (!dk || dk.kind !== "side-effect") continue;
+    // only a real cascade: the child must have been CREATED (its se-child step 2xx) AND then be
+    // GONE (404) after the parent delete. Guards against a false positive where the child was
+    // never created (a failed seed 404s too, but that's not a cascade).
+    const suffix = s.name.split("discover-sideeffect-")[1];
+    const childStep = steps.find((x) => x.name.endsWith("se-child-" + suffix));
+    const childCreated = childStep && childStep.response && childStep.response.status >= 200 && childStep.response.status < 300;
+    const gone = s.response && s.response.status === 404;
+    if (childCreated && gone) sideEffects.push({ on: dk.on, parent: dk.parent, child: dk.child, via: dk.via });
+  }
+
+  // RBAC: a (role, op, resource) is ALLOWED iff its probe returned 2xx (denied = 401/403).
+  const rbac = { matrix: {} };
+  for (const s of steps) {
+    const dk = s.discover; if (!dk || dk.kind !== "rbac") continue;
+    const status = s.response ? s.response.status : 0;
+    const allowed = status >= 200 && status < 300;
+    (((rbac.matrix[dk.role] ||= {})[dk.resource] ||= {}))[dk.op] = allowed;
+  }
+  const hasRbac = Object.keys(rbac.matrix).length > 0;
+
+  // AGGREGATE rollups: a parent OUTPUT field whose value grew by exactly 2 after adding 2 children
+  // is count(children) (create-N-children → read-parent-rollup). Attributed to the parent resource.
+  const aggregates = [];
+  for (const s of steps) {
+    const dk = s.discover; if (!dk || dk.kind !== "aggregate") continue;
+    const suffix = s.name.split("agg-read2-")[1];
+    const read0 = steps.find((x) => x.name.endsWith("agg-read0-" + suffix));
+    const before = (read0 && read0.response && read0.response.body) || {}, after = (s.response && s.response.body) || {};
+    for (const k of Object.keys(after)) if (typeof after[k] === "number" && typeof before[k] === "number" && after[k] - before[k] === 2) aggregates.push({ resource: dk.parent, field: k, fn: "count", child: dk.child, via: dk.via });
+  }
+
+  // QUERY SEMANTICS (per resource): pagination honored if ?limit=2 returned ≤2 while the full list
+  // has >2; sort honored if the asc/desc probes are genuinely ordered by the field (and differ).
+  const arrOf = (b) => (b && typeof b === "object" ? Object.values(b).find(Array.isArray) || [] : Array.isArray(b) ? b : []);
+  const query = {};
+  const cols = new Set(steps.filter((s) => s.discover && (s.discover.kind === "paginate" || s.discover.kind === "sort")).map((s) => resourceOf(s)));
+  for (const col of cols) {
+    const q = {};
+    const listStep = steps.find((s) => s.name === `${col}:list`);
+    const pageLimit = steps.find((s) => s.name === `${col}:page-limit`);
+    if (listStep && pageLimit) {
+      const full = arrOf(listStep.response && listStep.response.body).length;
+      const paged = arrOf(pageLimit.response && pageLimit.response.body).length;
+      if (full > 2 && paged <= 2 && paged < full) q.paginate = { limitParam: pageLimit.discover.limitParam, offsetParam: pageLimit.discover.offsetParam };
+    }
+    const sAsc = steps.find((s) => s.name === `${col}:sort-asc`), sDesc = steps.find((s) => s.name === `${col}:sort-desc`);
+    if (sAsc && sDesc && sAsc.discover) {
+      const f = sAsc.discover.field, a = arrOf(sAsc.response && sAsc.response.body), d = arrOf(sDesc.response && sDesc.response.body);
+      const ordered = (arr, dir) => arr.every((x, i) => i === 0 || (dir === "asc" ? x[f] >= arr[i - 1][f] : x[f] <= arr[i - 1][f]));
+      if (a.length > 1 && ordered(a, "asc") && ordered(d, "desc") && String(a[0][f]) !== String(d[0][f])) q.sort = { param: sAsc.discover.param, orderParam: sAsc.discover.orderParam, fields: [f] };
+    }
+    if (Object.keys(q).length) query[col] = q;
+  }
+
+  // flat union (back-compat)
+  const discovered = { required: [], optional: [], enums: {}, foreignKeys: [], unique: [], transitions: {}, conditionals: [], byResource, sideEffects, aggregates, ...(hasRbac ? { rbac } : {}), ...(Object.keys(query).length ? { query } : {}) };
+  for (const r of Object.keys(byResource)) {
+    const d = byResource[r];
+    for (const k of ["required", "optional", "foreignKeys", "unique"]) for (const x of d[k]) if (!discovered[k].includes(x)) discovered[k].push(x);
+    Object.assign(discovered.enums, d.enums);
+    Object.assign(discovered.transitions, d.transitions);
+    for (const c of d.conditionals) discovered.conditionals.push(c);
   }
   const coverage = {
     requiredFieldsKnown: discovered.required.length + discovered.optional.length,
@@ -113,6 +203,11 @@ export function analyzeProbeResults(steps) {
     enumsMapped: Object.keys(discovered.enums).length,
     foreignKeysFound: discovered.foreignKeys.length,
     uniqueRulesFound: discovered.unique.length,
+    transitionsMapped: Object.keys(discovered.transitions).length,
+    conditionalsFound: discovered.conditionals.length,
+    resources: Object.keys(byResource).length,
+    sideEffectsFound: sideEffects.length,
+    rolesMapped: hasRbac ? Object.keys(rbac.matrix).length : 0,
   };
   return { discovered, coverage };
 }

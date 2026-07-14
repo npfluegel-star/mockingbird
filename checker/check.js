@@ -96,12 +96,17 @@ async function main() {
       }
 
       // 2. diff three layers against golden
-      const [goldenTreeRaw, cloneTreeRaw, goldenNet, cloneNet] = await Promise.all([
+      const [goldenTreeRaw, cloneTreeRaw, goldenNet, cloneNet, goldenMeta] = await Promise.all([
         readJson(path.join(goldenDir, "tree.json")),
         readJson(path.join(cloneDir, "tree.json")),
         readJson(path.join(goldenDir, "network.json")),
         readJson(path.join(cloneDir, "network.json")),
+        readJson(path.join(goldenDir, "meta.json")).catch(() => null),
       ]);
+      // the captured page's own origin host — the behavioral grade holds the clone accountable
+      // only for first-party (same-site) calls, never cross-origin third-party infra.
+      let primaryHost = null;
+      try { primaryHost = goldenMeta && goldenMeta.finalUrl ? new URL(goldenMeta.finalUrl).host : null; } catch {}
       // strip ad/consent DOM from both sides so injected third-party nodes (which a clone
       // never reproduces) don't floor structural or pollute the style-token comparison
       const goldenTree = stripAdNodes(goldenTreeRaw);
@@ -114,7 +119,7 @@ async function main() {
       const visual = visualDiff(path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), args.visualTolerance);
       delete visual._diffPng; // keep report JSON-clean
       const region = regionVisualDiff(goldenTree, path.join(goldenDir, "screenshot.png"), path.join(cloneDir, "screenshot.png"), { regionThreshold: args.regionThreshold });
-      const behavioral = behavioralDiff(goldenNet, cloneNet);
+      const behavioral = behavioralDiff(goldenNet, cloneNet, primaryHost);
 
       const layers = [structural, styleToken, visual, region, behavioral];
       const pass = layers.every((l) => l.pass);

@@ -22,14 +22,22 @@ const kebab = (p) => p.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 export const MAX_CSS_RULES = 900;
 
 export function budgetRules(stylesheet, max = MAX_CSS_RULES) {
-  const baseCount = new Map();
-  for (const r of stylesheet) if (!r.base) baseCount.set(r.selector, r.count || 0);
-  const score = (r) => (r.base ? (baseCount.get(r.base) || 0) - 0.5 : r.count || 0);
   if (stylesheet.length <= max) return { rules: stylesheet, dropped: 0 };
-  const ranked = [...stylesheet].sort((a, b) => score(b) - score(a));
-  const keptBase = new Set();
-  for (const r of ranked.slice(0, max)) if (!r.base) keptBase.add(r.selector);
-  const kept = ranked.slice(0, max).filter((r) => !r.base || keptBase.has(r.base));
+  // TWO-PASS so a derived rule (positional/ancestor override, tagged with `base`) can never evict a
+  // real BASE rule: rank all bases by element count and keep the top `max`; then backfill derived
+  // rules (for surviving bases only) into the remaining room, ranked by their base's count. Keep
+  // membership, then filter the ORIGINAL stylesheet so the tier-sorted emission order is preserved.
+  const bases = stylesheet.filter((r) => !r.base);
+  const derived = stylesheet.filter((r) => r.base);
+  const rankedBases = [...bases].sort((a, b) => (b.count || 0) - (a.count || 0));
+  const keptBaseSel = new Set(rankedBases.slice(0, max).map((r) => r.selector));
+  const baseCount = new Map(bases.map((r) => [r.selector, r.count || 0]));
+  const room = Math.max(0, max - keptBaseSel.size);
+  const rankedDerived = derived
+    .filter((r) => keptBaseSel.has(r.base))
+    .sort((a, b) => (baseCount.get(b.base) || 0) - (baseCount.get(a.base) || 0));
+  const keptDerived = new Set(rankedDerived.slice(0, room));
+  const kept = stylesheet.filter((r) => (r.base ? keptDerived.has(r) : keptBaseSel.has(r.selector)));
   return { rules: kept, dropped: stylesheet.length - kept.length };
 }
 

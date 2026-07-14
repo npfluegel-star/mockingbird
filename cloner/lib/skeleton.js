@@ -89,7 +89,25 @@ const MAX_PERIOD = 8; // largest repeating group size we detect
 const SHALLOW_RUN_BUDGET = 12; // a run this long of same-shallow-sig siblings that didn't
 const SHALLOW_RUN_SHOWN = 3; //   collapse exactly is shown as a few reps + a "+N more" count
 const LEAF_RUN_BUDGET = 20; // a long run of LEAF siblings (mixed inline elements / code tokens)
+const MAX_SHAPE_CLUSTERS = 8; // in a heterogeneous shallow run, show at most this many DISTINCT deep
+//                               shapes (one rep each + per-shape count); the rest fold into a tail.
 const isLeaf = (node) => !(node.children && node.children.length);
+
+// RARE structural elements: distinctive, uncommon containers whose presence inside ONE sibling
+// of a collapsed run means that sibling is NOT "like the above" — dropping it silently loses real
+// content (e.g. a Wikipedia article's lone wikitable buried among many prose sections, which then
+// fails a `table tbody tr` probe). When collapsing a shallow run we always emit the siblings that
+// introduce a rare tag not yet shown, so distinctive content survives the budget.
+const RARE_TAGS = new Set(["table", "form", "figure", "video", "audio", "iframe", "fieldset", "blockquote", "pre", "dl", "select", "textarea", "canvas", "math", "map"]);
+const _tagMemo = new WeakMap();
+function subtreeTags(node) {
+  const hit = _tagMemo.get(node);
+  if (hit) return hit;
+  const s = new Set([node.tag]);
+  for (const ch of node.children || []) for (const t of subtreeTags(ch)) s.add(t);
+  _tagMemo.set(node, s);
+  return s;
+}
 
 // Are the p-element blocks starting at a and b STRUCTURALLY identical (deep signature)?
 function blockEq(kids, a, b, p, fam, cache) {
@@ -147,6 +165,7 @@ export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
       while (j < kids.length && sig(kids[j], fam) === ssig) j++;
       let run = j - i;
       let note = `\`${ssig}\` siblings (structure varies row-to-row`;
+      let leafRun = false;
       // fallback: a long run of LEAF siblings (code tokens / mixed inline elements) whose
       // CLASSES vary, so they share no shallow sig — bound them too (leaves carry little
       // structure, so a few representatives + a count is faithful enough).
@@ -155,6 +174,7 @@ export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
         while (jl < kids.length && isLeaf(kids[jl])) jl++;
         if (jl - i >= LEAF_RUN_BUDGET) {
           run = jl - i;
+          leafRun = true;
           // cap the SUGGESTED reproduction count: faithfully recreating tens of thousands of
           // inline tokens makes a pathological page (the screenshot capture crashes). For
           // placeholder inline content the exact count isn't a meaningful signal — a bounded
@@ -163,10 +183,57 @@ export function treeToSkeleton(node, depth = 0, fam = null, cache = null) {
           note = `inline/leaf elements (mixed classes — e.g. code tokens; reproduce ~${suggest} like the above, NOT all`;
         }
       }
-      if (run >= SHALLOW_RUN_BUDGET) {
+      if (run >= SHALLOW_RUN_BUDGET && leafRun) {
+        // leaf tokens: each distinct class is its own singleton shape — clustering would just list
+        // them all, so keep the cheap "a few reps + a count" summary.
         const shown = Math.min(SHALLOW_RUN_SHOWN, run);
         for (let t = 0; t < shown; t++) lines.push(treeToSkeleton(kids[i + t], depth + 1, fam, cache));
         lines.push(`${cpad}<!-- +${run - shown} more ${note} — reproduce ~this many, like the above) -->`);
+        i += run;
+      } else if (run >= SHALLOW_RUN_BUDGET) {
+        // Heterogeneous run of same-shallow-sig siblings whose DEEP shape varies row-to-row (e.g. a
+        // Wikipedia References <ol> cycling cite.cs1.journal / .web / .book). Cluster by STRUCTURAL
+        // SHAPE — the SET of distinct tag|class signatures in each sibling's subtree — which is
+        // multiplicity-insensitive: two journal cites with different author counts share a shape,
+        // but journal vs web vs book stay distinct. Show one representative per shape (capped by
+        // frequency) with per-shape counts, so the build agent reproduces the right MIX and
+        // PROPORTIONS the structural grader counts (cite.cs1.journal ×142 vs .web ×65) — not N
+        // copies of whichever shape happened to come first.
+        const shapeOf = (node) => {
+          const set = new Set();
+          (function w(nn) { set.add(sig(nn, fam)); for (const ch of nn.children || []) w(ch); })(node);
+          return [...set].sort().join("\n");
+        };
+        const clusters = new Map(); // shapeKey -> { rep, count, firstIdx }
+        for (let k = i; k < i + run; k++) {
+          const key = shapeOf(kids[k]);
+          const c = clusters.get(key);
+          if (c) c.count++;
+          else clusters.set(key, { rep: kids[k], count: 1, firstIdx: k });
+        }
+        // most-frequent shapes first (stable by original position on ties)
+        const ordered = [...clusters.values()].sort((a, b) => b.count - a.count || a.firstIdx - b.firstIdx);
+        const shownC = ordered.slice(0, MAX_SHAPE_CLUSTERS);
+        const shownSet = new Set(shownC);
+        const shownTags = new Set();
+        // safety net: never let a sibling carrying a RARE structural element (table/form/figure…)
+        // fall into the collapsed tail just because its shape is infrequent — promote it.
+        for (const c of shownC) for (const tg of subtreeTags(c.rep)) shownTags.add(tg);
+        for (const c of ordered.slice(MAX_SHAPE_CLUSTERS)) {
+          const tags = subtreeTags(c.rep);
+          let rare = false;
+          for (const tg of RARE_TAGS) if (tags.has(tg) && !shownTags.has(tg)) { rare = true; break; }
+          if (!rare) continue;
+          for (const tg of tags) shownTags.add(tg);
+          shownSet.add(c);
+        }
+        for (const c of ordered) {
+          if (!shownSet.has(c)) continue;
+          lines.push(treeToSkeleton(c.rep, depth + 1, fam, cache));
+          if (c.count > 1) lines.push(`${cpad}<!-- +${c.count - 1} more \`${ssig}\` siblings of THIS shape (reproduce ~this many like the one above) -->`);
+        }
+        const tail = ordered.filter((c) => !shownSet.has(c)).reduce((s, c) => s + c.count, 0);
+        if (tail > 0) lines.push(`${cpad}<!-- +${tail} more ${note} — reproduce ~this many, mixing shapes like those above) -->`);
         i += run;
       } else {
         lines.push(treeToSkeleton(kids[i], depth + 1, fam, cache));

@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { enumerateAll } from "../cloner/lib/enumerate-predictor.js";
-import { runProbe, matchesOracleBehavior } from "../cloner/lib/prober.js";
+import { runProbe, matchesOracleBehavior, login } from "../cloner/lib/prober.js";
 import { strictKey } from "../cloner/lib/vocab.js";
 
 import cookieAuth from "./synthetic-cases/cookie-auth.js";
@@ -33,23 +33,45 @@ async function withServer(site, fn) {
   try { return await fn(base); } finally { server.close(); }
 }
 
+// AUTH-AWARE RECOVERY (only when a site declares `auth`). Log in, then OBSERVE the authenticated projection:
+// any field that appears in an authed create response but is absent from the anonymous contract is auth-gated.
+// For each such field we enumerate BOTH auth-gated predictions (value + field) and let the prober keep the
+// real one — the same "cast the widest net, let the live server prune" philosophy as enumerateAll.
+async function authAwareEnrich(site, base) {
+  const cookie = await login(base, site.auth.login);
+  if (!cookie) return { cookie: null, extraPreds: [], authOnlyFields: [] };
+  const anonKnown = new Set(["id", ...(site.contract.fields || []).map((f) => f.name)]);
+  // freshen any email-shaped field so the observation create doesn't consume the canonical sample value the
+  // uniqueness probe later relies on (an artifact of observing, not a real behavior).
+  const obsBody = { ...site.validSample };
+  for (const k of Object.keys(obsBody)) if (typeof obsBody[k] === "string" && /@/.test(obsBody[k])) obsBody[k] = `authobs-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  const r = await fetch(base + site.path, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(obsBody) });
+  const obs = await r.json().catch(() => ({}));
+  const authOnlyFields = obs && typeof obs === "object" ? Object.keys(obs).filter((k) => !anonKnown.has(k)) : [];
+  const extraPreds = authOnlyFields.flatMap((name) => [{ type: "auth-gated-value", target: name }, { type: "auth-gated-field", target: name }]);
+  return { cookie, extraPreds, authOnlyFields };
+}
+
 async function measure(site) {
   const resource = { path: site.path, contract: site.contract, validSample: site.validSample };
   return withServer(site, async (base) => {
+    // (0) auth-aware recovery: if the site is session-gated, mint a cookie and discover its auth-only fields
+    const { cookie, extraPreds, authOnlyFields } = site.auth ? await authAwareEnrich(site, base) : { cookie: null, extraPreds: [], authOnlyFields: [] };
+    const probeOpts = cookie ? { cookie } : {};
     // (1) empirical probeability — probe each hidden behavior's OWN ground truth (mirror measureProbeability)
     const probeable = new Set();
     const probeDetail = {};
     for (const h of site.hidden) {
-      const v = await runProbe(h, base, resource);
+      const v = await runProbe(h, base, resource, probeOpts);
       probeDetail[h.id] = { probeClass: h.probeClass, type: h.type, ownTruthVerdict: v.verdict, evidence: v.evidence };
       if (v.verdict !== "inconclusive") probeable.add(h.id);
     }
-    // (2) run the full enumerate -> probe pipeline
-    const preds = enumerateAll(site.contract);
+    // (2) run the full enumerate -> probe pipeline (auth-gated predictions appended for session-gated sites)
+    const preds = [...enumerateAll(site.contract), ...extraPreds];
     const emittedKeys = new Set(preds.map(strictKey));
     const results = [];
     for (const p of preds) {
-      const v = await runProbe(p, base, resource);
+      const v = await runProbe(p, base, resource, probeOpts);
       const truth = matchesOracleBehavior(p, site.hidden) || null;
       results.push({ ...p, verdict: v.verdict, evidence: v.evidence, truthId: truth ? truth.id : null });
     }
@@ -65,6 +87,8 @@ async function measure(site) {
 
     return {
       site: site.name, path: site.path,
+      auth_aware: !!cookie,                         // did this run carry a session?
+      auth_only_fields: authOnlyFields,             // fields the authenticated projection revealed
       hidden_total: total,
       probeable_count: probeableReal,
       unprobeable_count: total - probeableReal,
